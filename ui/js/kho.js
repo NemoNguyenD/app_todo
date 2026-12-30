@@ -21,7 +21,7 @@ export async function taiKho() {
   kho.caiDat = d.caiDat; kho.file = d.file || "";
   return d;
 }
-function ap(ds) { for (const d of ds) d.sau ? kho[d.bang].set(d.id, d.sau) : kho[d.bang].delete(d.id); bao(ds); }
+function ap(ds, hoan) { for (const d of ds) d.sau ? kho[d.bang].set(d.id, d.sau) : kho[d.bang].delete(d.id); bao(ds, hoan); }
 export function lam(tt) { // tt: {loai, viecId, thayDoi} hoặc hàm trả về tt (tính theo dữ liệu mới nhất)
   return xepHang(async () => {
     const t = typeof tt === "function" ? tt() : tt;
@@ -36,7 +36,7 @@ export function hoanTac(id) { // không có id: thao tác gần nhất
   return xepHang(async () => {
     const k = id ?? hoan.at(-1);
     if (!k || !hoan.includes(k)) return false;
-    ap(await goi("kho_hoan_tac", { id: k, luc: Date.now(), ngay: ngayMay() }));
+    ap(await goi("kho_hoan_tac", { id: k, luc: Date.now(), ngay: ngayMay() }), true);
     hoan.splice(hoan.indexOf(k), 1);
     return true;
   });

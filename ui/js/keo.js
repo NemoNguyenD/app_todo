@@ -1,8 +1,11 @@
 // Kéo thả thẻ bằng chuột hoặc giữ tay trên màn cảm ứng. Linh vật ôm thẻ trong lúc kéo.
 import { $ } from "./dom.js";
-import { spanLinhVat } from "./linh-vat.js";
+import { dungBong, mucHieuUng } from "./hoat-hinh.js";
 
 // tuy: { boDo(id), tha(id, dich, truocId) }  dich: mã cột hoặc mục ở thanh trái; truocId: chèn trước thẻ này (null = cuối)
+// Thả xong, thẻ nổi đứng yên tại chỗ cho tới khi kho ghi xong; app gọi donTha() để lấy vị trí và dọn.
+let choTha = null;
+export function donTha() { const c = choTha; choTha = null; if (!c) return null; const r = c.bong.querySelector(".the").getBoundingClientRect(); c.don(); return { id: c.id, r }; }
 export function batKeo(goc, tuy) {
   let k = null;
   const huyHen = () => { clearTimeout(k?.hen); if (k && !k.bong) k = null; };
@@ -30,13 +33,12 @@ export function batKeo(goc, tuy) {
 
   function batDau() {
     clearTimeout(k.hen);
-    const r = k.the.getBoundingClientRect(), b = document.createElement("div"), ban = k.the.cloneNode(true);
+    donTha();
+    const r = k.the.getBoundingClientRect();
     k.dx = k.x0 - r.left; k.dy = k.y0 - r.top; k.cao = r.height;
-    ban.querySelector(".soc")?.remove(); ban.removeAttribute("data-id");
-    b.className = "bong"; b.style.width = `${r.width}px`; b.setAttribute("aria-hidden", "true");
-    const bo = tuy.boDo(k.id), sau = spanLinhVat(bo, "om", 2, "soc om"), truoc = spanLinhVat(bo, "om", 2, "soc om tay");
-    b.append(sau, ban, truoc); document.body.append(b);
-    k.bong = b; k.cho = document.createElement("div"); k.cho.className = "cho"; k.cho.style.height = `${r.height}px`;
+    k.bong = dungBong(k.the, tuy.boDo(k.id), r.width, mucHieuUng() !== "tat"); k.bong.classList.add("cam");
+    k.dy = Math.min(k.dy, k.bong.querySelector(".the").offsetHeight - 10); // thẻ nổi gọn hơn thẻ thật, giữ con trỏ luôn nằm trên thẻ
+    k.cho = document.createElement("div"); k.cho.className = "cho"; k.cho.style.height = `${r.height}px`;
     k.the.before(k.cho); // chỗ trống nằm sẵn ở vị trí cũ, nhích nhẹ không làm đổi thứ tự
     k.the.classList.add("dangKeo"); document.body.classList.add("keo"); getSelection()?.removeAllRanges();
     k.cuon = setInterval(cuon, 16);
@@ -61,11 +63,14 @@ export function batKeo(goc, tuy) {
   }
   function ket(tha) {
     const c = k; k = null; clearInterval(c.cuon);
-    c.bong.remove(); c.cho.remove(); c.the.classList.remove("dangKeo"); document.body.classList.remove("keo");
+    document.body.classList.remove("keo");
+    const don = () => { c.bong.remove(); c.cho.remove(); c.the.classList.remove("dangKeo"); };
     document.querySelectorAll(".nhanTha").forEach((x) => x.classList.remove("nhanTha"));
     // Chặn cú click sinh ra sau khi thả, để không mở thẻ
     const chan = (e) => { e.stopPropagation(); e.preventDefault(); };
     addEventListener("click", chan, { capture: true, once: true }); setTimeout(() => removeEventListener("click", chan, true), 0);
-    if (tha && c.dich) tuy.tha(c.id, c.dich, c.truoc ?? null);
+    if (!tha || !c.dich) return don();
+    const moi = (choTha = { id: c.id, bong: c.bong, don });
+    Promise.resolve(tuy.tha(c.id, c.dich, c.truoc ?? null)).finally(() => { if (choTha === moi) donTha(); }); // không có gì đổi hoặc ghi lỗi: trả thẻ về chỗ cũ
   }
 }

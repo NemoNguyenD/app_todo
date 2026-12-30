@@ -86,5 +86,12 @@ with sync_playwright() as pw:
     p2,c2,f2=kho(); d=sqlite3.connect(f2)
     for i in range(1000): d.execute("insert into viec(id,ten,trang_thai,thu_tu,tao_luc) values(?,?,?,?,?)",(f'i{i}',f'Việc số {i} có tên khá dài để xuống dòng',['todo','prog','rev','done','backlog'][i%5],i,i))
     d.commit(); d.close(); t=time.time(); mo(c2); print('mo 1000 viec: %.0f ms'%((time.time()-t)*1000)); t=g.evaluate('''async()=>{const t=performance.now();document.querySelector('.cot.todo .tick').click();while(document.querySelector('.cot.done h2+span').textContent!=='201')await new Promise(r=>setTimeout(r,2));return performance.now()-t}'''); print('tick khi 1000 viec: %.0f ms'%t); kt('nhanh',t<250); g.locator('.cot.todo .trong button').click(); N(200); kt('xem them',len(cot('todo'))==100)
+    # cot day the: khong the nao bi de mat chu
+    p3,c3,f3=kho(); d=sqlite3.connect(f3); nh=[r[0] for r in d.execute('select id from nhom')]
+    for i in range(24): d.execute("insert into viec(id,ten,trang_thai,thu_tu,tao_luc,nhom_id,ket,ly_do,uu_tien,han) values(?,?,?,?,?,?,?,?,?,?)",(f'k{i}',f'Sửa trang chủ web bánh số {i}',['prog','rev','todo'][i%3],i,i,nh[i%6],i%2,'chờ ảnh mới từ khách' if i%2 else '',i%4,'2027-01-05'))
+    d.commit(); d.close(); g.set_viewport_size({'width':1200,'height':675}); mo(c3)
+    for w,h in((900,600),(1200,675),(1280,780),(1366,768),(1920,1080)):
+        g.set_viewport_size({'width':w,'height':h}); N(200); x=g.evaluate('''[...document.querySelectorAll(".the")].filter(e=>{const r=e.getBoundingClientRect(),n=e.nextElementSibling?.getBoundingClientRect(),s=e.querySelector(".soc")?.getBoundingClientRect(),t=[...e.querySelectorAll(".phu,.duoi>*,.ket")].map(x=>x.getBoundingClientRect());return e.scrollHeight>e.clientHeight+1||(n&&n.top<r.bottom)||(s&&t.some(q=>q.right>s.left+7&&q.bottom>s.top+10&&q.top<s.bottom))}).length'''); kt(f'cot day the {w}',x==0,x)
+    g.screenshot(path=RA+'/day.png'); g.set_viewport_size({'width':1200,'height':675}); N(200); g.screenshot(path=RA+'/day2.png'); p3.kill()
     p2.kill(); b.close()
 print(f'DAT {dat}, HONG {hong}'); sys.exit(hong>0)

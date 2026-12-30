@@ -5,7 +5,8 @@ import { kho, lam, buocCua, dsNhom, cotViec, luuCaiDat, coReview, tenCot } from 
 import { suaViec, datKet, themBuoc, suaBuoc, luuNhom, xoaNhom, boDo, uuid, ngayMay } from "./viec.js";
 import { moHop, nutDong, hoi, bao, baoLoi } from "./hop.js";
 import { nhanCot, nutTick } from "./the.js";
-import { spanLinhVat, boCua, BO_DO } from "./linh-vat.js";
+import { spanLinhVat, boCua, boDay, BO_DO } from "./linh-vat.js";
+import { apDungMuc } from "./hoat-hinh.js";
 
 export const MAU = ["#4a8be0", "#ee6352", "#8a6ae0", "#3fae6a", "#e8619a", "#f0ab25", "#2aa7a7", "#a0714a", "#7d8796", "#c2467e"];
 const chonDoan = (ten, ds, gt, khi) => h("div.doan", { role: "radiogroup", "aria-label": ten }, ds.map(([k, chu]) => h("button", { type: "button", role: "radio", "aria-checked": String(k === gt), onclick: (e) => { e.currentTarget.parentNode.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", x === e.currentTarget)); khi(k); } }, chu)));
@@ -68,7 +69,7 @@ export function moViec(id, { chuyen, huyViec }) {
 
 export function moNhom(id) {
   const n = id ? kho.nhom.get(id) : null, dung = new Set(dsNhom().map((x) => x.mau));
-  let mau = n?.mau || MAU.find((m) => !dung.has(m)) || MAU[0], bo = n ? boCua(n) : BO_DO[kho.nhom.size % BO_DO.length];
+  let mau = n?.mau || MAU.find((m) => !dung.has(m)) || MAU[0], bo = n ? BO_DO.find((b) => boDay(b) === boCua(n)) : BO_DO[kho.nhom.size % BO_DO.length];
   const ten = h("input", { value: n?.ten || "", maxlength: 60, required: true });
   const chon = (e, lop) => { e.currentTarget.parentNode.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", x === e.currentTarget)); };
   const xoa = async () => {
@@ -77,10 +78,10 @@ export function moNhom(id) {
   };
   const f = h("form.trong", { method: "dialog", onsubmit: async (e) => {
     e.preventDefault(); const t = ten.value.replace(/\s+/g, " ").trim(); if (!t) return ten.focus();
-    try { const k = await lam(luuNhom(id || uuid(), { ten: t, mau, trang_phuc: boDo(bo), ...(n ? {} : { thu_tu: (dsNhom().at(-1)?.thu_tu ?? 0) + 1 }) })); d.close(); bao(T("tSaved"), { id: k }); } catch (x) { baoLoi(x); }
+    try { const k = await lam(luuNhom(id || uuid(), { ten: t, mau, trang_phuc: bo ? boDo(bo) : n.trang_phuc, ...(n ? {} : { thu_tu: (dsNhom().at(-1)?.thu_tu ?? 0) + 1 }) })); d.close(); bao(T("tSaved"), { id: k }); } catch (x) { baoLoi(x); }
   } }, h("div.dauHop", {}, h("h2", { id: "hopTen" }, T(n ? "editGroup" : "newGroup")), nutDong()), o(T("name"), ten),
     h("div.o", {}, h("span", {}, T("color")), h("div.mau", { role: "radiogroup", "aria-label": T("color") }, [...new Set([...MAU, mau])].map((m) => h("button", { type: "button", role: "radio", "aria-checked": String(m === mau), "aria-label": m, style: `--m:${m}`, onclick: (e) => { mau = m; chon(e); } })))),
-    h("div.o", {}, h("span", {}, T("outfit")), h("div.boDo", { role: "radiogroup", "aria-label": T("outfit") }, BO_DO.map((b) => h("button", { type: "button", role: "radio", "aria-checked": String(b === bo), "aria-label": b, onclick: (e) => { bo = b; chon(e); } }, spanLinhVat(b, "dung", 2))))),
+    h("div.o", {}, h("span", {}, T("outfit")), h("div.boDo", { role: "radiogroup", "aria-label": T("outfit") }, BO_DO.map((b) => h("button", { type: "button", role: "radio", "aria-checked": String(b === bo), "aria-label": b, onclick: (e) => { bo = b; chon(e); } }, spanLinhVat(boDay(b), "dung", 2))))),
     h("div.cuoi", {}, n ? h("button.nhe", { type: "button", onclick: xoa }, T("deleteGroup")) : "", h("button.chinh", { type: "submit" }, T("save"))));
   const d = moHop("nhom", f); ten.focus();
 }
@@ -93,6 +94,7 @@ export function moCaiDat(veLai) {
   const d = moHop("caiDat", h("div.trong", {}, h("div.dauHop", {}, h("h2", { id: "hopTen" }, T("settings")), nutDong()),
     h("div.o", {}, h("span", {}, T("language")), chonDoan(T("language"), [["en", "English"], ["vi", "Tiếng Việt"]], kho.caiDat.ngonNgu || "en", async (x) => { await dat("ngonNgu", x); doi(); })),
     h("div.o", {}, h("span", {}, T("look")), chonDoan(T("look"), [["may", T("system")], ["toi", T("dark")], ["sang", T("light")]], kho.caiDat.nen || "may", (x) => dat("nen", x))),
+    h("div.o", {}, h("span", {}, T("effects")), chonDoan(T("effects"), [["", T("fxAuto")], ["day", T("fxFull")], ["nhe", T("fxLight")], ["tat", T("fxOff")]], kho.caiDat.hieuUng || "", async (x) => { await dat("hieuUng", x); apDungMuc(); }), h("p.mo", {}, T("fxHint"))),
     h("div.o", {}, h("span", {}, T("columns")), h("div.tenCot", {}, ["todo", "prog", "rev", "done"].map((c) => h("input", { value: cot[c] || "", placeholder: T(c), maxlength: 24, "aria-label": T(c), onchange: (e) => { const m = { ...tenCot(), [c]: e.target.value.trim() }; if (!m[c]) delete m[c]; dat("tenCot", JSON.stringify(m)); } })))),
     h("label.bat", {}, review, T("useReview")),
     h("div.o", {}, h("span", {}, T("keys")), h("p.mo", {}, T("keysBody"))),

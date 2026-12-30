@@ -6,7 +6,8 @@ import { COT, taoViec, chuyenViec, cotCu, datKet } from "./viec.js";
 import { napLinhVat, spanLinhVat, boCua } from "./linh-vat.js";
 import { veThe, dauThe, nhanCot, coSoc } from "./the.js";
 import { bao, baoLoi, hoi, lamHoanTac } from "./hop.js";
-import { batKeo } from "./keo.js";
+import { batKeo, donTha } from "./keo.js";
+import { chup, dien, dungHet, apDungMuc, theoDoi, mucHieuUng } from "./hoat-hinh.js";
 import { moViec, moNhom, moCaiDat, veLaiChiTiet } from "./chi-tiet.js";
 import { moVideo, dongVideo } from "./man-video.js";
 
@@ -56,7 +57,7 @@ function layThe(v) { const dau = dauThe(v), c = the.get(v.id); if (c?.dau === da
 function dongBo(o, moi) { moi.forEach((e, i) => { if (o.children[i] !== e) o.insertBefore(e, o.children[i] || null); }); while (o.children.length > moi.length) o.lastChild.remove(); }
 
 function veTrai() {
-  const dem = (f) => [...kho.viec.values()].filter(f).length, muc = (xem, ic, chu, so, dich) => h("button.muc", { "aria-current": man.xem === xem ? "page" : null, "data-dich": dich, onclick: () => { man.xem = xem; man.them = null; veLai(true); } }, hinh(ic), chu, so ? h("b", {}, so) : null);
+  const dem = (f) => [...kho.viec.values()].filter(f).length, muc = (xem, ic, chu, so, dich) => h("button.muc", { "aria-current": man.xem === xem ? "page" : null, "data-dich": dich, onclick: () => { man.xem = xem; man.them = null; dungHet(); veLai(true); } }, hinh(ic), chu, so ? h("b", {}, so) : null);
   $("#trai").replaceChildren(h("div.hieu", {}, "Todo Reel"),
     h("nav", {}, muc("bang", "bang", T("board")), muc("backlog", "backlog", T("backlog"), dem((v) => v.trang_thai === "backlog"), "backlog"), muc("pending", "pending", T("pending"), dem(dangKet), "pending"), muc("huy", "huy", T("cancelled"), dem((v) => v.trang_thai === "huy"), "huy"), muc("video", "video", T("video"))),
     h("div.nhanNhom", {}, T("groups"), h("button.vuong", { "aria-label": T("newGroup"), title: T("newGroup"), onclick: () => moNhom() }, hinh("cong"))),
@@ -114,6 +115,12 @@ function veHang(v) { // 1 dòng trong Backlog / Pending / Cancelled
   return e;
 }
 
+function veVaDien(ds, hoan) { // kho vừa đổi: vẽ lại rồi diễn hoạt hình từ vị trí cũ
+  const co = man.xem === "bang" && ds.length && mucHieuUng() !== "tat" && !document.hidden, truoc = co ? chup() : null, tha = donTha();
+  veLai();
+  if (co) dien(truoc, ds, { tha, hoan, boDo: boCuaViec });
+}
+
 /* ---------- Thêm nhanh ---------- */
 function moThem(c) { if (man.xem !== (c === "backlog" ? "backlog" : "bang")) man.xem = c === "backlog" ? "backlog" : "bang"; man.them = c; veLai(); $(`[data-dich="${c}"] .oThem input`)?.focus(); }
 function veOThem(o, c) {
@@ -134,7 +141,7 @@ function veOThem(o, c) {
 
 /* ---------- Cài đặt, nền ---------- */
 const mayToi = matchMedia("(prefers-color-scheme: dark)");
-function doiCaiDat() { datNgonNgu(kho.caiDat.ngonNgu); const n = kho.caiDat.nen || "may"; document.documentElement.dataset.nen = n === "may" ? (mayToi.matches ? "toi" : "sang") : n; veLai("chu"); }
+function doiCaiDat() { datNgonNgu(kho.caiDat.ngonNgu); apDungMuc(); const n = kho.caiDat.nen || "may"; document.documentElement.dataset.nen = n === "may" ? (mayToi.matches ? "toi" : "sang") : n; veLai("chu"); }
 mayToi.addEventListener("change", doiCaiDat);
 
 /* ---------- Bấm, phím ---------- */
@@ -164,9 +171,9 @@ function gan() {
   });
   batKeo($("#giua"), { boDo: boCuaViec, tha: (id, dich, truoc) => {
     const tt = kho.viec.get(id)?.trang_thai;
-    if (dich === "huy") { if (tt !== "huy") huyViec(id); }
-    else if (dich === "pending") { if (man.xem !== "pending" && !["done", "huy"].includes(tt)) ketViec(id); }
-    else chuyen(id, dich, dich === "backlog" && man.xem !== "backlog" ? undefined : truoc);
+    if (dich === "huy") return tt !== "huy" && huyViec(id);
+    if (dich === "pending") { if (man.xem !== "pending" && !["done", "huy"].includes(tt)) ketViec(id); return null; }
+    return chuyen(id, dich, dich === "backlog" && man.xem !== "backlog" ? undefined : truoc);
   } });
   let co = coSoc(); addEventListener("resize", () => { if (co !== coSoc()) { co = coSoc(); veLai(); } });
   // Qua nửa đêm: "Today", "quá hạn" phải đổi theo
@@ -177,7 +184,7 @@ function gan() {
 try {
   await Promise.all([napLinhVat(), ...[500, 600, 800].map((d) => document.fonts.load(`${d} 20px "Inter Reel"`, "Việc"))]);
   const d = await taiKho();
-  khiDoi(() => veLai()); gan(); doiCaiDat();
+  khiDoi(veVaDien); theoDoi(() => bao(T("tLighter"))); gan(); doiCaiDat();
   document.body.classList.add("san");
   if (d.loiSaoLuu) bao(`${T("errBackup")}: ${d.loiSaoLuu}`, { loi: true });
 } catch (e) {

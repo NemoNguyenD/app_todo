@@ -175,6 +175,26 @@ def ve(ten,tu='dung',f=0,nhay=0):
         z=Lop(); z.map(33,3,['aaaa','..a.','.a..','aaaa'],{'a':'#8fa3c7'}); z.map(31,9,['aaa','.a.','aaa'],{'a':'#8fa3c7'})
         return ghep(duoi(f),chan(),*dau,tay('bung',t,t2,dy),z)
     return ghep(duoi(f),chan(),*dau,tay('bung',t,t2,dy),do)
+def lop(phan,ten,tu,f=0,nhay=0):
+    """1 lop cua linh vat: nen (than, duoi, chan), ao, mu, kinh, tay, do, tren. Chong dung thu tu nay = ve()."""
+    dy=f+(4 if tu=='om' else 1 if tu=='ngu' else 0); t,t2,ao,mu,do,ki=bo(ten,dy); mat=MAT[tu]
+    if nhay and mat=='mo': mat='nhay'
+    r=Lop()
+    if phan=='nen': im=ghep(duoi(f) if tu!='om' else r,chan() if tu not in('lam','om') else r,than(dy,mat).vien())
+    elif phan in('ao','mu','kinh'): im=ghep({'ao':ao,'mu':mu,'kinh':ki}[phan])
+    elif phan=='tay': im=ghep(r if tu=='om' else tay({'xong':'gio','lam':'go'}.get(tu,'bung'),t,t2,dy))
+    elif phan=='do': im=ghep(do if tu=='dung' else r)
+    else:
+        l=Lop()
+        if tu=='om':
+            l.m(26+f,8,12,P); l.m(27+f,8,12,P)
+            for a in(8,10,12): l.m(28+f,a,a,P)
+            l.vien()
+        if tu=='lam': l.r(8,29,22,8,'#c3ccd8'); l.r(8,29,22,1,'#e6ebf2'); l.r(17,32,4,2,'#8e9aab'); l.r(6,37,26,2,'#8e9aab'); l.vien()
+        if tu=='ngu': l.map(33,3,['aaaa','..a.','.a..','aaaa'],{'a':'#8fa3c7'}); l.map(31,9,['aaa','.a.','aaa'],{'a':'#8fa3c7'})
+        im=ghep(l)
+    if tu=='om' and phan!='tren': im.paste((0,0,0,0),(0,29,W,H))
+    return im
 if __name__=='__main__':
     s=6; sh=Image.new('RGBA',(W*s*6,H*s*4),(38,40,48,255))
     for i,n in enumerate(TEN):
