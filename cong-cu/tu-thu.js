@@ -19,8 +19,8 @@
     ghi("app dựng xong giao diện", await cho(() => document.body.classList.contains("san"), 30) && !$(".hong"), $(".hong")?.textContent);
     Object.assign(tt, await goi("thong_tin_may"), { ua: navigator.userAgent, nenTang: navigator.platform, anToan: isSecureContext, videoEncoder: typeof VideoEncoder, tyLe: devicePixelRatio, cuaSo: [innerWidth, innerHeight], an: document.hidden });
     tt.veDeu = !!(await veDeu());
-    tt.viTri = [screenX, screenY, outerWidth, outerHeight, screen.availWidth, screen.availHeight];
-    ghi("cửa sổ nằm gọn trong màn hình", screenX >= 0 && screenY >= 0 && outerWidth <= screen.availWidth && outerHeight <= screen.availHeight + 30, tt.viTri);
+    tt.viTri = [screenX, screenY, outerWidth, outerHeight, screen.availWidth, screen.availHeight, innerWidth, innerHeight]; // WebKit trên Mac trả outerWidth = 0
+    ghi("cửa sổ nằm gọn trong màn hình", screenX >= 0 && (outerWidth || innerWidth) <= screen.availWidth && (outerHeight || innerHeight) <= screen.availHeight + 30, tt.viTri);
     ghi("phông chữ Inter", document.fonts.check('600 20px "Inter Reel"', "Việc"));
     if (/^Mac/.test(navigator.platform)) ghi("nút nhận được phím Tab", [...document.querySelectorAll("button")].every((b) => b.hasAttribute("tabindex")));
   });

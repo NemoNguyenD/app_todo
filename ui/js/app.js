@@ -1,5 +1,5 @@
 // Khung app: thanh trái, bảng 4 cột, các danh sách Backlog / Pending / Cancelled
-import { h, $, hinh, nhanPhim } from "./dom.js";
+import { h, $, hinh, nhanPhim, tMac } from "./dom.js";
 import { T, datNgonNgu } from "./chu.js";
 import { kho, taiKho, lam, khiDoi, cotViec, dsNhom, coReview, xoaHan, luuCaiDat } from "./kho.js";
 import { COT, taoViec, chuyenViec, cotCu, datKet } from "./viec.js";
@@ -146,6 +146,7 @@ mayToi.addEventListener("change", doiCaiDat);
 
 /* ---------- Bấm, phím ---------- */
 function gan() {
+  document.documentElement.classList.toggle("mac", tMac);
   document.querySelectorAll("#dau button, #dau input").forEach(nhanPhim);
   $("#giua").addEventListener("click", (e) => {
     const t = e.target.closest(".the"); if (!t || e.target.closest(".nut")) return;

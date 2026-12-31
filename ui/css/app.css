@@ -28,7 +28,7 @@ input:not([type="checkbox"]), select, textarea { background: var(--nen); border:
 @keyframes nhun { 50% { transform: translateY(-9px); } }
 :root[data-hieu="day"] .song.lam { animation: hai .42s step-end infinite; } :root[data-hieu="day"] .song.ngu { animation: hai 2.1s step-end infinite; } :root[data-hieu="day"] .song.dung { animation: chop 3.36s step-end infinite; } :root[data-hieu="day"] .song.om { animation: hai .3s step-end infinite; } :root[data-hieu="day"] .song.chan { animation: hai .22s step-end infinite; }
 .mung { position: fixed; z-index: 54; animation: hai .42s step-end infinite, nhun .36s ease-in-out infinite !important; } #phao { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; }
-* { scrollbar-width: thin; scrollbar-color: var(--vien) transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--vien) transparent; } html.mac * { scrollbar-width: auto; scrollbar-color: auto; } /* Mac: thanh cuộn của hệ thống, kiểu mỏng bị vẽ thừa một mẩu */
 
 /* Thanh trái */
 #trai { width: 226px; flex: none; background: var(--trai); padding: 16px 10px 12px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }

@@ -1,8 +1,14 @@
 # Todo Reel
 
-App todo nhẹ cho Windows, có sóc đất marmot làm việc cùng bạn. Cuối tuần, cuối tháng, cuối năm: bấm một nút để có **video** kể lại bạn đã làm được những gì.
+App todo nhẹ cho Windows và Mac, có sóc đất marmot làm việc cùng bạn. Cuối tuần, cuối tháng, cuối năm: bấm một nút để có **video** kể lại bạn đã làm được những gì.
 
-**[Tải về cho Windows](https://github.com/NemoNguyenD/app_todo/releases/latest/download/Cai-dat-TodoReel.exe)** (2,3 MB) · Windows 10 (bản 1803 trở lên) hoặc 11, 64-bit
+| Máy của bạn | Tải về | Yêu cầu |
+|---|---|---|
+| Windows | **[Cai-dat-TodoReel.exe](https://github.com/NemoNguyenD/app_todo/releases/latest/download/Cai-dat-TodoReel.exe)** | Windows 10 (bản 1803 trở lên) hoặc 11, 64-bit |
+| Mac chip Apple (M1 trở lên) | **[Cai-dat-TodoReel-Mac-chip-M.dmg](https://github.com/NemoNguyenD/app_todo/releases/latest/download/Cai-dat-TodoReel-Mac-chip-M.dmg)** | macOS 13.3 trở lên |
+| Mac chip Intel | **[Cai-dat-TodoReel-Mac-Intel.dmg](https://github.com/NemoNguyenD/app_todo/releases/latest/download/Cai-dat-TodoReel-Mac-Intel.dmg)** | macOS 13.3 trở lên |
+
+Không biết Mac của mình dùng chip gì: menu Apple → **About This Mac** (Giới thiệu về máy Mac này).
 
 ![Video lịch sử do Todo Reel xuất ra](tai-lieu/video-mau.gif)
 
@@ -17,13 +23,23 @@ App todo nhẹ cho Windows, có sóc đất marmot làm việc cùng bạn. Cu�
 
 ![Sóc bê thẻ trên bảng](tai-lieu/bang-dong.gif)
 
-## Cài đặt
-1. Tải `Cai-dat-TodoReel.exe` ở link trên rồi mở.
+## Cài đặt trên Windows
+1. Tải `Cai-dat-TodoReel.exe` ở bảng trên rồi mở.
 2. Windows hiện "Windows protected your PC" thì bấm **More info → Run anyway** (Thông tin thêm → Vẫn chạy). Lý do: app chưa mua chữ ký số. Mã SHA-256 của file có ở trang [Releases](https://github.com/NemoNguyenD/app_todo/releases) để bạn đối chiếu.
 3. Bấm Next đến hết. Không cần quyền quản trị.
 
 Máy Windows 10 chưa có WebView2 thì bộ cài tự tải thêm, cần mạng ở lần cài đầu. Cài bản mới đè lên bản cũ không mất dữ liệu.
 
+## Cài đặt trên Mac
+Bản Mac còn mới, mới chạy thử tự động trên macOS 15. Gặp lỗi thì báo ở [Issues](https://github.com/NemoNguyenD/app_todo/issues), kèm đời máy và phiên bản macOS.
+
+1. Tải file `.dmg` đúng loại chip, mở lên, kéo **Todo Reel** vào **Applications**.
+2. Mở Todo Reel. macOS báo không xác minh được app thì bấm **Done** (Xong), đừng chuyển vào Thùng rác. Lý do: app chưa đăng ký trả phí với Apple. Mã SHA-256 của file có ở trang [Releases](https://github.com/NemoNguyenD/app_todo/releases) để bạn đối chiếu.
+3. Vào **System Settings → Privacy & Security** (Cài đặt hệ thống → Quyền riêng tư & Bảo mật), kéo xuống mục Security, bấm **Open Anyway** (Vẫn mở) rồi nhập mật khẩu máy. Chỉ phải làm ở lần mở đầu của mỗi bản.
+
+Cài bản mới: kéo vào **Applications** và chọn **Replace** (Thay thế), không mất dữ liệu.
+
+## Ngôn ngữ
 Giao diện tiếng Việt: **Settings → Language → Tiếng Việt**.
 
 ## Cách dùng
@@ -35,7 +51,7 @@ Giao diện tiếng Việt: **Settings → Language → Tiếng Việt**.
 | Đặt nhóm, hạn chót, ưu tiên, các bước nhỏ, ghi chú | Bấm vào thẻ. Tự lưu |
 | Việc đang phải chờ | Kéo thẻ vào **Pending** ở thanh trái, ghi lý do |
 | Để sau, hoặc bỏ | Kéo thẻ vào **Backlog** hoặc **Cancelled** |
-| Bấm nhầm | **Undo** ở thông báo dưới màn hình, hoặc Ctrl+Z |
+| Bấm nhầm | **Undo** ở thông báo dưới màn hình, hoặc Ctrl+Z (Mac: ⌘Z) |
 | Tìm | Phím `/` |
 | Xem hoặc sửa 1 nhóm | Bấm tên nhóm; di chuột vào nhóm rồi bấm bút chì để sửa |
 
@@ -45,19 +61,20 @@ Giao diện tiếng Việt: **Settings → Language → Tiếng Việt**.
 1. Bấm **History video**, chọn Week, Month, Year hoặc Custom.
 2. Chọn nhóm việc, khung **Wide** (YouTube) hoặc **Tall** (Reels, TikTok), độ dài, nền.
 3. Tick **Hide todo titles** nếu đăng công khai: tên việc và lý do Pending bị che, tên nhóm vẫn hiện.
-4. **Play preview** để xem thử, **Export video** để xuất. File nằm ở `Videos\Todo Reel\`.
+4. **Play preview** để xem thử, **Export video** để xuất. File nằm ở `Videos\Todo Reel\` (Mac: thư mục `Movies/Todo Reel`).
 
 Quá nhiều việc thì video gộp bớt (hiện `+7`), tổng số việc xong vẫn đúng. Thao tác đã Undo không lên video.
 
 ![Màn xuất video](tai-lieu/video.png)
 
 ## Hoạt hình
-**Settings → Animation**: Auto (tự giảm khi máy chạy không mượt hoặc Windows đang tắt hiệu ứng), Full, Light (thẻ chỉ trượt, sóc ngồi yên), Off.
+**Settings → Animation**: Auto (tự giảm khi máy chạy không mượt hoặc hệ điều hành đang tắt hiệu ứng), Full, Light (thẻ chỉ trượt, sóc ngồi yên), Off.
 
 ## Dữ liệu
-- File: `%APPDATA%\TodoReel\todo.db`. Mỗi ngày mở app tự tạo 1 bản sao trong thư mục `sao-luu`, giữ 14 bản.
+- File: `%APPDATA%\TodoReel\todo.db` (Mac: `~/Library/Application Support/TodoReel/todo.db`). Mỗi ngày mở app tự tạo 1 bản sao trong thư mục `sao-luu`, giữ 14 bản.
 - **Delete forever** xóa việc khỏi cả lịch sử và video. Các bản sao cũ còn giữ tối đa 14 ngày.
-- Gỡ app không xóa dữ liệu. Muốn xóa hết thì tự xóa thư mục `%APPDATA%\TodoReel`.
+- Gỡ app không xóa dữ liệu. Muốn xóa hết thì tự xóa thư mục `TodoReel` ở trên.
+- Việc trên máy Windows và máy Mac chưa tự đồng bộ với nhau.
 
 ## Sắp có
 Nhắc giờ, khôi phục bản sao, tủ đồ tự phối trang phục, chia sẻ bảng với người khác.
@@ -81,7 +98,7 @@ Tauri 2 (Rust) + HTML/CSS/JS thuần, dữ liệu SQLite. Giao diện không có
 | `.github/workflows/` | Đóng gói bản Mac trên GitHub Actions |
 
 - Chạy và build trên Windows: cài [Rust](https://rustup.rs), rồi `npx @tauri-apps/cli@2 dev` hoặc `npx @tauri-apps/cli@2 build`. Bản phát hành hiện tại được build trên Linux bằng `cong-cu/dong-goi.sh`.
-- **Bản Mac đang thử, chưa phát hành.** Đóng gói (chip M và Intel, macOS 13.3 trở lên): trang repo → **Actions → Đóng gói bản Mac → Run workflow**, xong thì tải ở mục Artifacts. Máy Mac ảo cũng tự thử app bằng `cong-cu/tu-thu.js`; phần này không nằm trong bộ cài. Có máy Mac thì chạy `npx @tauri-apps/cli@2 build`.
+- Đóng gói bản Mac (chip M và Intel): trang repo → **Actions → Đóng gói bản Mac → Run workflow**, xong thì tải ở mục Artifacts. Máy Mac ảo cũng tự thử app bằng `cong-cu/tu-thu.js`; phần này không nằm trong bộ cài. Có máy Mac thì chạy `npx @tauri-apps/cli@2 build`.
 - Kiểm thử dữ liệu: `cargo test --manifest-path src-tauri/Cargo.toml`.
 - Kiểm thử giao diện: `cargo build --example may_thu`, đặt biến `MAY_THU` trỏ tới file vừa build, rồi chạy `python cong-cu/kiem-thu-bang.py`, `kiem-thu-hoat-hinh.py`, `kiem-thu.py` (cần Playwright).
 
