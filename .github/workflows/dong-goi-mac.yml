@@ -6,15 +6,16 @@ on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  mac:
-    name: Mac ${{ matrix.chip }}
+  # Cả 2 bộ cài đều đóng trên máy Intel: máy chip M của GitHub hay hết chỗ (job bị huỷ sau khoảng 15 phút chờ)
+  goi:
+    name: Đóng gói ${{ matrix.chip }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { chip: chip-M, may: macos-15 }
-          - { chip: Intel, may: macos-15-intel }
-    runs-on: ${{ matrix.may }}
+          - { chip: chip-M, dich: aarch64-apple-darwin }
+          - { chip: Intel, dich: x86_64-apple-darwin }
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       TAURI_CLI: "@tauri-apps/cli@2.13.1"
@@ -23,21 +24,43 @@ jobs:
         with: { persist-credentials: false }
       - name: Thông tin máy
         run: sw_vers; uname -m; rustc --version; node --version
-      - name: Kiểm thử kho dữ liệu
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Đóng gói
         run: |
-          npx --yes "$TAURI_CLI" build --bundles app,dmg -- --locked
+          rustup target add ${{ matrix.dich }}
+          npx --yes "$TAURI_CLI" build --target ${{ matrix.dich }} --bundles app,dmg -- --locked
           mkdir -p ket-qua
-          cp src-tauri/target/release/bundle/dmg/*.dmg "ket-qua/Cai-dat-TodoReel-Mac-${{ matrix.chip }}.dmg"
+          cp src-tauri/target/${{ matrix.dich }}/release/bundle/dmg/*.dmg "ket-qua/Cai-dat-TodoReel-Mac-${{ matrix.chip }}.dmg"
           cd ket-qua && shasum -a 256 *.dmg | tee "sha256-${{ matrix.chip }}.txt"
       - uses: actions/upload-artifact@v7
         with:
           name: TodoReel-Mac-${{ matrix.chip }}
           path: ket-qua/
           if-no-files-found: error
-      # Từ đây trở xuống là tự thử. Trượt thì vẫn tải được bộ cài ở trên, xem ảnh và kết quả để biết hỏng gì
+
+  # Tự thử trên đúng loại chip. Trượt hoặc không xin được máy thì vẫn tải được bộ cài ở trên; bấm "Re-run failed jobs" để thử lại
+  thu:
+    name: Thử ${{ matrix.chip }}
+    needs: goi
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chip: chip-M, may: macos-15 }
+          - { chip: Intel, may: macos-15-intel }
+    runs-on: ${{ matrix.may }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with:
+          name: TodoReel-Mac-${{ matrix.chip }}
+          path: ket-qua/
+      - name: Kiểm thử kho dữ liệu
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Thử bộ cài thật (mở .dmg, chép ra, chạy)
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p thu goc
           hdiutil attach -nobrowse -readonly -mountpoint "$PWD/goc" ket-qua/*.dmg
