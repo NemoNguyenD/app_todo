@@ -15,6 +15,13 @@
   addEventListener("error", (e) => ghi("lỗi script", false, `${e.message} ${e.filename}:${e.lineno}`));
   addEventListener("unhandledrejection", (e) => ghi("lỗi script", false, String(e.reason?.stack || e.reason)));
 
+  if (window.__lan === 2) { // cửa sổ vừa được mở lại sau khi chạy nền, kèm lệnh "Thêm việc" từ khay
+    ghi("mở lại từ khay", await cho(() => document.body.classList.contains("san"), 30));
+    ghi("lệnh Thêm việc từ khay", await cho(() => $(".cot.todo .oThem input"), 10));
+    ghi("mở lại vẫn đủ việc", document.querySelectorAll(".the").length === 3, document.querySelectorAll(".the").length);
+    return goi("tu_thu_xong", { ketQua: { muc } });
+  }
+
   await thu("mở app", async () => {
     ghi("app dựng xong giao diện", await cho(() => document.body.classList.contains("san"), 30) && !$(".hong"), $(".hong")?.textContent);
     Object.assign(tt, await goi("thong_tin_may"), { ua: navigator.userAgent, nenTang: navigator.platform, anToan: isSecureContext, videoEncoder: typeof VideoEncoder, tyLe: devicePixelRatio, cuaSo: [innerWidth, innerHeight], an: document.hidden });
@@ -54,13 +61,31 @@
     const d = await goi("kho_tai", { ngay: new Date().toISOString().slice(0, 10) }), x = Object.fromEntries(d.viec.map((v) => [v.ten, v.trang_thai]));
     ghi("dữ liệu đã lưu đúng", x["Việc một"] === "done" && x["Việc hai"] === "prog" && x["Việc ba"] === "todo", x); tt.file = d.file;
   });
+  await thu("nhắc giờ", async () => {
+    tt.nen = await goi("nen_tt"); ghi("có biểu tượng khay", tt.nen.coKhay);
+    theTen("Việc ba").querySelector(".ten").click();
+    const o = await cho(() => $('dialog.viec input[type="datetime-local"]')); ghi("ô nhắc giờ là ô ngày giờ", o?.type === "datetime-local", o?.type);
+    const d = new Date(Date.now() + (new Date().getSeconds() > 45 ? 120000 : 60000)), so = (n) => String(n).padStart(2, "0");
+    o.focus(); o.value = `${d.getFullYear()}-${so(d.getMonth() + 1)}-${so(d.getDate())}T${so(d.getHours())}:${so(d.getMinutes())}`; o.blur(); o.onblur?.({ target: o }); await nghi(600);
+    $("dialog.viec")?.close(); ghi("thẻ hiện giờ nhắc", await cho(() => theTen("Việc ba").querySelector(".nhac"), 5));
+    const h = await cho(() => $("dialog.nhacGio"), 150); ghi("tới giờ thì hiện hộp nhắc", h && h.textContent.includes("Việc ba"), { hen: d.toString(), luc: new Date().toString() });
+    [...(h?.querySelectorAll("button") || [])].find((b) => b.textContent === "Got it")?.click(); await nghi(300);
+  });
+  await thu("màn Lịch", async () => {
+    document.querySelectorAll("#trai .muc")[1].click(); const l = await cho(() => $(".luoi .oNgay"), 5); ghi("mở Lịch", l && [28, 35, 42].includes(document.querySelectorAll(".oNgay").length), document.querySelectorAll(".oNgay").length);
+    ghi("việc có giờ nhắc nằm ở hôm nay", $(".oNgay.nay .vn")?.textContent.includes("Việc ba"), $(".oNgay.nay")?.textContent);
+    const v = $(".oNgay.nay .vn"), cac = [...document.querySelectorAll(".oNgay")], dich = cac[(cac.findIndex((e) => e.classList.contains("nay")) + 7) % cac.length], ng = dich.dataset.ngay, a = v.getBoundingClientRect(), b = dich.getBoundingClientRect();
+    tren(v, "pointerdown", a.left + 20, a.top + 8); for (let i = 1; i <= 8; i++) { tren(window, "pointermove", a.left + 20 + ((b.left + b.width / 2 - a.left - 20) * i) / 8, a.top + 8 + ((b.top + b.height / 2 - a.top - 8) * i) / 8); await nghi(16); } tren(window, "pointerup", b.left + b.width / 2, b.top + b.height / 2);
+    ghi("kéo sang ngày khác", await cho(() => $(`.oNgay[data-ngay="${ng}"] .vn`), 5), ng);
+    document.querySelectorAll("#trai .muc")[0].click(); await cho(() => theTen("Việc ba"), 5);
+  });
   await thu("bộ nén video", async () => {
     const { cachDungDuoc, HINH } = await import("/js/xuat.js");
     tt.boNen = {}; for (const h in HINH) tt.boNen[h] = (await cachDungDuoc(...HINH[h])).map((c) => c.ten);
     ghi("nén được H.264 cả 2 khung", Object.values(tt.boNen).every((d) => d.includes("H.264")), tt.boNen);
   });
   for (const hinh of ["ngang", "doc"]) await thu(`xuất video ${hinh}`, async () => {
-    if (!$(".manVideo")) $('[data-dich="video"], .muc:nth-of-type(5)').click();
+    if (!$(".manVideo")) $('[data-dich="video"], .muc:nth-of-type(6)').click();
     await cho(() => $(".manVideo")); $(`.manVideo [data-gt="${hinh}"]`).click();
     if (!await cho(() => !$("#xuat").disabled, 20)) throw new Error($("#tinVideo").textContent);
     await nghi(500); window.__kq = null; $("#xuat").click();
@@ -77,5 +102,5 @@
     ghi(`video ${hinh} đúng màu`, [23, 24, 28].every((x, i) => Math.abs(n[i] - x) <= 6) && (c <= 0 || b[c + 14] === 0), { nen: [...n].slice(0, 3), daiDayDu: c > 0 ? b[c + 14] : null });
     if (hinh === "doc") { await goi("mo_thu_muc", { ten: k.ten }); ghi("mở thư mục video", true); }
   });
-  await goi("tu_thu_xong", { ketQua: { dat: muc.every((m) => m.dat), soDat: muc.filter((m) => m.dat).length, tong: muc.length, muc, may: tt } });
+  await goi("tu_thu_dong", { ketQua: { dat: muc.every((m) => m.dat), soDat: muc.filter((m) => m.dat).length, tong: muc.length, muc, may: tt } });
 })();

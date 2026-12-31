@@ -1,15 +1,16 @@
 // Khung app: thanh trái, bảng 4 cột, các danh sách Backlog / Pending / Cancelled
 import { h, $, hinh, nhanPhim, tMac } from "./dom.js";
 import { T, datNgonNgu } from "./chu.js";
-import { kho, taiKho, lam, khiDoi, cotViec, dsNhom, coReview, xoaHan, luuCaiDat } from "./kho.js";
+import { kho, taiKho, lam, khiDoi, cotViec, dsNhom, coReview, xoaHan, luuCaiDat, nghe, taiLai, xongHang, goi } from "./kho.js";
 import { COT, taoViec, chuyenViec, cotCu, datKet } from "./viec.js";
 import { napLinhVat, spanLinhVat, boCua } from "./linh-vat.js";
-import { veThe, dauThe, nhanCot, coSoc } from "./the.js";
+import { veThe, dauThe, nhanCot, coSoc, conNhac } from "./the.js";
 import { bao, baoLoi, hoi, lamHoanTac } from "./hop.js";
 import { batKeo, donTha } from "./keo.js";
 import { chup, dien, dungHet, apDungMuc, theoDoi, mucHieuUng } from "./hoat-hinh.js";
-import { moViec, moNhom, moCaiDat, veLaiChiTiet } from "./chi-tiet.js";
+import { moViec, moNhom, moCaiDat, veLaiChiTiet, moNhac, khiMoTuNhac } from "./chi-tiet.js";
 import { moVideo, dongVideo } from "./man-video.js";
+import { moLich, veLich, dongLich, goThem } from "./lich.js";
 
 const man = { xem: "bang", nhom: null, tim: "", them: null, hien: {} };
 const MOI_LAN = 50;
@@ -59,7 +60,7 @@ function dongBo(o, moi) { moi.forEach((e, i) => { if (o.children[i] !== e) o.ins
 function veTrai() {
   const dem = (f) => [...kho.viec.values()].filter(f).length, muc = (xem, ic, chu, so, dich) => h("button.muc", { "aria-current": man.xem === xem ? "page" : null, "data-dich": dich, onclick: () => { man.xem = xem; man.them = null; dungHet(); veLai(true); } }, hinh(ic), chu, so ? h("b", {}, so) : null);
   $("#trai").replaceChildren(h("div.hieu", {}, "Todo Reel"),
-    h("nav", {}, muc("bang", "bang", T("board")), muc("backlog", "backlog", T("backlog"), dem((v) => v.trang_thai === "backlog"), "backlog"), muc("pending", "pending", T("pending"), dem(dangKet), "pending"), muc("huy", "huy", T("cancelled"), dem((v) => v.trang_thai === "huy"), "huy"), muc("video", "video", T("video"))),
+    h("nav", {}, muc("bang", "bang", T("board")), muc("lich", "lich", T("calendar")), muc("backlog", "backlog", T("backlog"), dem((v) => v.trang_thai === "backlog"), "backlog"), muc("pending", "pending", T("pending"), dem(dangKet), "pending"), muc("huy", "huy", T("cancelled"), dem((v) => v.trang_thai === "huy"), "huy"), muc("video", "video", T("video"))),
     h("div.nhanNhom", {}, T("groups"), h("button.vuong", { "aria-label": T("newGroup"), title: T("newGroup"), onclick: () => moNhom() }, hinh("cong"))),
     h("div.dsNhom", {}, dsNhom().map((n) => {
       const cua = cotViec("prog").concat(cotViec("rev")).filter((v) => v.nhom_id === n.id), lamDo = cua.find((v) => !v.ket), kt = cua.find((v) => v.ket) || [...kho.viec.values()].find((v) => v.nhom_id === n.id && dangKet(v));
@@ -72,7 +73,7 @@ function veTrai() {
 const dangKet = (v) => v.ket && !["done", "huy"].includes(v.trang_thai);
 
 function veDau() {
-  const ten = { bang: "board", backlog: "backlog", pending: "pending", huy: "cancelled", video: "video" }[man.xem], n = kho.nhom.get(man.nhom);
+  const ten = { bang: "board", lich: "calendar", backlog: "backlog", pending: "pending", huy: "cancelled", video: "video" }[man.xem], n = kho.nhom.get(man.nhom);
   $("#tenMan").textContent = T(ten); $("#tim").placeholder = T("search"); $("#tim").setAttribute("aria-label", T("search"));
   $("#tim").hidden = man.xem === "video";
   $("#loc").replaceChildren(...(n && man.xem !== "video" ? [h("button.locNhom", { style: `--m:${n.mau}`, "aria-label": T("allGroups"), onclick: () => { man.nhom = null; veLai(); } }, n.ten, hinh("dong"))] : []));
@@ -85,13 +86,16 @@ function veLai(doiMan) {
   veTrai(); veDau(); veLaiChiTiet();
   const g = $("#giua"), k = JSON.stringify([man.xem, cacCot()]);
   if (man.xem !== "video") dongVideo();
+  if (man.xem !== "lich") dongLich();
   if (k !== khung || doiMan === "chu") {
     khung = k; g.className = man.xem;
     if (man.xem === "video") { g.replaceChildren(); moVideo(g); return; }
+    if (man.xem === "lich") return moLich(g, { khop, mo, tick, nhom: () => (kho.nhom.has(man.nhom) ? man.nhom : null) });
     const o = (c) => h(`section.cot.${c}`, { "data-dich": c }, h("header", {}), h("div.oThem"), h("div.ds"), h("div.trong"));
     g.replaceChildren(...(man.xem === "bang" ? cacCot() : [man.xem]).map(o));
   }
   if (man.xem === "video") return;
+  if (man.xem === "lich") return veLich();
   const coId = document.activeElement?.closest?.(".the")?.dataset.id, coLam = document.activeElement?.dataset?.lam;
   for (const o of g.children) veCot(o, o.dataset.dich);
   if (coId && document.activeElement === document.body) $(`.the[data-id="${coId}"] [data-lam="${coLam || "mo"}"]`)?.focus();
@@ -122,7 +126,7 @@ function veVaDien(ds, hoan) { // kho vừa đổi: vẽ lại rồi diễn hoạ
 }
 
 /* ---------- Thêm nhanh ---------- */
-function moThem(c) { if (man.xem !== (c === "backlog" ? "backlog" : "bang")) man.xem = c === "backlog" ? "backlog" : "bang"; man.them = c; veLai(); $(`[data-dich="${c}"] .oThem input`)?.focus(); }
+function moThem(c) { if (man.xem === "lich" && c === "todo") return goThem(); if (man.xem !== (c === "backlog" ? "backlog" : "bang")) man.xem = c === "backlog" ? "backlog" : "bang"; man.them = c; veLai(); $(`[data-dich="${c}"] .oThem input`)?.focus(); }
 function veOThem(o, c) {
   const can = c === "backlog" || man.them === c;
   if (!can) return o.replaceChildren();
@@ -179,8 +183,25 @@ function gan() {
   } });
   let co = coSoc(); addEventListener("resize", () => { if (co !== coSoc()) { co = coSoc(); veLai(); } });
   // Qua nửa đêm: "Today", "quá hạn" phải đổi theo
-  let hn = new Date().toDateString(); setInterval(() => { const m = new Date().toDateString(); if (m !== hn) { hn = m; veLai(); } }, 60000);
+  const mocGio = () => `${new Date().toDateString()} ${[...kho.viec.values()].filter(conNhac).length}`; // giờ nhắc đã qua thì bỏ chuông trên thẻ
+  let hn = mocGio(); setInterval(() => { const m = mocGio(); if (m !== hn) { hn = m; veLai(); } }, 20000);
   matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => veLai("chu"));
+}
+
+/* ---------- Phần lõi gọi: nhắc giờ, khay, đóng cửa sổ ---------- */
+async function lamLenh() { const l = await goi("lay_lenh"); if (l === "them") { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); moThem("todo"); } if (l === "nhac") moNhac(); }
+const dangBan = () => document.body.classList.contains("keo") || (document.hasFocus() && document.activeElement?.matches("input:not([type=checkbox]), textarea"));
+const nhacKhiRanh = () => (dangBan() ? setTimeout(nhacKhiRanh, 1000) : moNhac()); // đang gõ hoặc đang kéo thì đợi xong mới hiện hộp nhắc
+let xinO = 0; // đang xuất video mà bấm X: lần đầu chỉ nhắc
+async function dongCuaSo() {
+  if ($("#chay") && !$("#chay").hidden && Date.now() - xinO > 8000) { xinO = Date.now(); bao(T("exporting"), { loi: true }); return goi("dong_tra_loi", { dong: false }); }
+  document.activeElement?.blur?.(); await xongHang(); // chữ đang gõ dở vẫn được lưu
+  goi("dong_tra_loi", { dong: true });
+}
+async function ganLoi() {
+  khiMoTuNhac(mo);
+  await Promise.all([nghe("nhac", (ds) => { kho.caiDat.nhacCho = JSON.stringify(ds); veLai(); nhacKhiRanh(); }), nghe("tai_lai", () => taiLai().then(moNhac, baoLoi)), nghe("lenh", () => lamLenh().catch(baoLoi)), nghe("dong", dongCuaSo)]);
+  moNhac(); await lamLenh();
 }
 
 try {
@@ -188,6 +209,7 @@ try {
   const d = await taiKho();
   khiDoi(veVaDien); theoDoi(() => bao(T("tLighter"))); gan(); doiCaiDat();
   document.body.classList.add("san");
+  ganLoi().catch(baoLoi);
   if (d.loiSaoLuu) bao(`${T("errBackup")}: ${d.loiSaoLuu}`, { loi: true });
 } catch (e) {
   document.body.classList.add("san");

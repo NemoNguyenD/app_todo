@@ -1,7 +1,7 @@
 // Chữ giao diện: [tiếng Anh, tiếng Việt]. Tên cột giữ tiếng Anh ở cả 2 (người dùng đổi được trong Settings).
 import { tMac } from "./dom.js";
 const C = {
-  board: ["Board", "Bảng việc"], backlog: ["Backlog", "Backlog"], pending: ["Pending", "Pending"], cancelled: ["Cancelled", "Cancelled"], video: ["History video", "Video lịch sử"], settings: ["Settings", "Cài đặt"],
+  board: ["Board", "Bảng việc"], calendar: ["Calendar", "Lịch"], backlog: ["Backlog", "Backlog"], pending: ["Pending", "Pending"], cancelled: ["Cancelled", "Cancelled"], video: ["History video", "Video lịch sử"], settings: ["Settings", "Cài đặt"],
   todo: ["To-Do", "To-Do"], prog: ["In Progress", "In Progress"], rev: ["Review", "Review"], done: ["Done", "Done"], huy: ["Cancelled", "Cancelled"],
   groups: ["Groups", "Nhóm việc"], newGroup: ["New group", "Thêm nhóm"], editGroup: ["Edit group", "Sửa nhóm"], allGroups: ["All groups", "Tất cả nhóm"], noGroup: ["No group", "Không có nhóm"],
   search: ["Search todos", "Tìm việc"], newTodo: ["New todo", "Thêm việc"], addPh: ["What needs doing?", "Cần làm gì?"], addTo: ["Add to {0}", "Thêm vào {0}"],
@@ -18,6 +18,11 @@ const C = {
   delTitle: ["Delete “{0}” forever?", "Xóa hẳn “{0}”?"], delBody: ["It also disappears from history and videos. This cannot be undone. Older daily backups keep it for up to 14 days.", "Việc này cũng biến mất khỏi lịch sử và video, không hoàn tác được. Các bản sao lưu cũ còn giữ tối đa 14 ngày."],
   name: ["Name", "Tên"], color: ["Color", "Màu"], outfit: ["Outfit", "Trang phục"], deleteGroup: ["Delete group", "Xóa nhóm"], delGroupBody: ["Its {0} todos stay, without a group.", "{0} việc trong nhóm vẫn còn, chỉ không thuộc nhóm nào."],
   undo: ["Undo", "Hoàn tác"], tAdded: ["Added to {0}", "Đã thêm vào {0}"], tMoved: ["Moved to {0}", "Đã chuyển sang {0}"], tDone: ["Done!", "Xong!"], tCancelled: ["Todo cancelled", "Đã hủy việc"], tPending: ["Marked as pending", "Đã đánh dấu Pending"], tResumed: ["Back to work", "Làm tiếp"], tSaved: ["Saved", "Đã lưu"], tUndone: ["Undone", "Đã hoàn tác"], tDeleted: ["Deleted forever", "Đã xóa hẳn"], tGroupDel: ["Group deleted", "Đã xóa nhóm"], tNothing: ["Nothing to undo", "Không có gì để hoàn tác"],
+  remind: ["Reminder", "Nhắc giờ"], in1h: ["In 1 hour", "1 giờ nữa"], tonight: ["Tonight 20:00", "Tối nay 20:00"], tomorrow9: ["Tomorrow 9:00", "9:00 sáng mai"], pastTime: ["That time has already passed.", "Giờ này đã qua rồi."], tRemind: ["Reminder set: {0}", "Sẽ nhắc: {0}"], tNoRemind: ["Reminder removed", "Đã bỏ nhắc giờ"],
+  remindNow: ["Time for this", "Đến giờ rồi"], remindN: ["{0} reminders", "{0} việc cần nhắc"], missedAt: ["Missed: {0}", "Đã lỡ: {0}"], in10m: ["In 10 minutes", "10 phút nữa"], gotIt: ["Got it", "Đã biết"], remindOff: ["Reminders only work while the app is running. Turn on “Keep running” in Settings.", "Chỉ nhắc được khi app đang mở. Hãy bật chạy nền trong Cài đặt."],
+  prev: ["Previous", "Trước"], next: ["Next", "Sau"], addDay: ["Add a todo on this day", "Thêm việc vào ngày này"], emptyDay: ["Nothing on this day.", "Ngày này chưa có việc."], noDate: ["No date yet", "Chưa xếp ngày"], dragDay: ["Drag onto a day to set the due date.", "Kéo vào lịch để đặt hạn."], allDated: ["Every todo has a date. Drop one here to clear its date.", "Việc nào cũng có ngày. Thả vào đây để bỏ ngày."],
+  moreN: ["+ {0} more", "+ {0} việc nữa"], todosN: ["{0} todos", "{0} việc"], overdue: ["Overdue", "Quá hạn"], tDay: ["Moved to {0}", "Đã chuyển sang {0}"], tNoDay: ["Date removed", "Đã bỏ ngày"], tAddedDay: ["Added on {0}", "Đã thêm vào {0}"], lunar: ["Lunar {0}, {1}", "Âm lịch {0}, {1}"], leap: ["L", "N"], showLunar: ["Show Vietnamese lunar dates", "Hiện ngày âm lịch"],
+  background: ["Background", "Chạy nền"], keepRun: ["Keep running after I close the window", "Đóng cửa sổ thì app vẫn chạy nền"], keepHint: ["Needed for reminders. To quit completely, use the marmot icon next to the clock.", "Cần cho nhắc giờ. Muốn tắt hẳn thì dùng biểu tượng con sóc cạnh đồng hồ."], withPc: ["Start with this PC, in the background", "Tự chạy nền khi mở máy"], exporting: ["A video is being exported. Close again to stop it.", "Đang xuất video. Đóng lần nữa thì sẽ dừng xuất."],
   language: ["Language", "Ngôn ngữ"], look: ["Theme", "Nền"], system: ["Windows setting", "Theo Windows"], dark: ["Dark", "Tối"], light: ["Light", "Sáng"], effects: ["Animation", "Hoạt hình"], fxAuto: ["Auto", "Tự động"], fxFull: ["Full", "Đầy đủ"], fxLight: ["Light", "Nhẹ"], fxOff: ["Off", "Tắt"], fxHint: ["Light suits slower PCs: cards slide and the marmot sits still. Auto switches by itself when needed.", "Nhẹ hợp với máy yếu: thẻ chỉ trượt, sóc ngồi yên. Tự động sẽ tự chuyển khi cần."], tLighter: ["Animation reduced to keep things smooth. You can change it in Settings.", "Đã giảm hoạt hình cho mượt. Đổi lại được trong Cài đặt."],
   columns: ["Column names", "Tên cột"], useReview: ["Use the Review column", "Dùng cột Review"], reviewBusy: ["Move the {0} todos out of Review first.", "Hãy chuyển hết {0} việc ra khỏi Review trước."], dataFile: ["Your data", "Dữ liệu của bạn"], dataBody: ["Saved on this PC only. A copy is made every day and kept for 14 days.", "Chỉ lưu trên máy này. Mỗi ngày tự tạo 1 bản sao, giữ 14 ngày."],
   keys: ["Keyboard", "Phím tắt"], keysBody: ["N new todo · / search · Ctrl+Z undo · on a card: Enter open, Space done, ← → move", "N thêm việc · / tìm · Ctrl+Z hoàn tác · trên thẻ: Enter mở, Space xong, ← → chuyển cột"],
@@ -31,6 +36,8 @@ const C = {
 if (tMac) Object.assign(C, {
   system: ["macOS setting", "Theo macOS"],
   fxHint: C.fxHint.map((s) => s.replace("slower PCs", "slower Macs")),
+  keepHint: C.keepHint.map((s) => s.replace("next to the clock", "in the menu bar").replace("cạnh đồng hồ", "trên thanh menu")),
+  withPc: C.withPc.map((s) => s.replace("this PC", "this Mac")),
   dataBody: C.dataBody.map((s) => s.replace("this PC", "this Mac")),
   keysBody: C.keysBody.map((s) => s.replace("Ctrl+Z", "⌘Z")),
 });

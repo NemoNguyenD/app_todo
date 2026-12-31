@@ -16,6 +16,8 @@ Không biết Mac của mình dùng chip gì: menu Apple → **About This Mac** 
 - **Bảng 4 cột** To-Do, In Progress, Review, Done: thêm nhanh, kéo thả, tick là xong.
 - **Sóc cùng làm với bạn:** bê thẻ sang cột mới, gõ laptop khi việc đang làm, ngủ khi việc phải chờ, ăn mừng khi xong. Máy yếu thì giảm hoặc tắt hoạt hình trong Settings.
 - **Backlog, Pending, Cancelled** để riêng, không làm rối bảng. Việc Pending ghi được đang chờ gì.
+- **Lịch** theo tháng hoặc tuần, có ngày âm lịch Việt Nam. Kéo việc sang ngày khác để đổi hạn.
+- **Nhắc giờ:** app thu xuống khay, tới giờ thì máy hiện thông báo có nút Done và In 10 minutes.
 - **Video lịch sử** MP4 ngang hoặc dọc, 15/30/60 giây, có thể che tên việc để đăng công khai.
 - **6 nhóm việc, 6 bộ trang phục** cho sóc; tự thêm nhóm, đổi màu.
 - Tiếng Anh và tiếng Việt, nền tối và sáng, hoàn tác nhiều bước, tìm không cần gõ dấu.
@@ -49,11 +51,15 @@ Giao diện tiếng Việt: **Settings → Language → Tiếng Việt**.
 | Xong việc | Bấm ô tròn. Bấm lại thì việc về cột cũ |
 | Chuyển cột, xếp thứ tự | Kéo thẻ, hoặc chọn thẻ rồi bấm ← → |
 | Đặt nhóm, hạn chót, ưu tiên, các bước nhỏ, ghi chú | Bấm vào thẻ. Tự lưu |
+| Xếp lịch | Màn **Calendar**: bấm 1 ngày để thêm việc, kéo việc để đổi ngày. Phím mũi tên đổi ngày, PageUp / PageDown đổi tháng |
+| Nhắc giờ | Bấm vào thẻ → **Reminder** |
 | Việc đang phải chờ | Kéo thẻ vào **Pending** ở thanh trái, ghi lý do |
 | Để sau, hoặc bỏ | Kéo thẻ vào **Backlog** hoặc **Cancelled** |
 | Bấm nhầm | **Undo** ở thông báo dưới màn hình, hoặc Ctrl+Z (Mac: ⌘Z) |
 | Tìm | Phím `/` |
 | Xem hoặc sửa 1 nhóm | Bấm tên nhóm; di chuột vào nhóm rồi bấm bút chì để sửa |
+
+![Màn Lịch, có ngày âm lịch](tai-lieu/lich.png)
 
 ![Chi tiết việc](tai-lieu/chi-tiet.png)
 
@@ -67,6 +73,12 @@ Quá nhiều việc thì video gộp bớt (hiện `+7`), tổng số việc xon
 
 ![Màn xuất video](tai-lieu/video.png)
 
+## Chạy nền và nhắc giờ
+- Đóng cửa sổ thì app vẫn chạy ở con sóc cạnh đồng hồ (Mac: trên thanh menu) để nhắc đúng giờ. Bấm con sóc để mở lại; tắt hẳn bằng **Quit** trong menu của nó.
+- Máy ngủ hoặc app đã tắt lúc tới giờ thì lần sau app báo lại các việc đã lỡ.
+- **Settings → Background**: bỏ chạy nền, hoặc cho app tự chạy khi mở máy.
+- Mac hỏi quyền thông báo ở lần nhắc đầu tiên: bấm **Allow** (Cho phép).
+
 ## Hoạt hình
 **Settings → Animation**: Auto (tự giảm khi máy chạy không mượt hoặc hệ điều hành đang tắt hiệu ứng), Full, Light (thẻ chỉ trượt, sóc ngồi yên), Off.
 
@@ -77,7 +89,7 @@ Quá nhiều việc thì video gộp bớt (hiện `+7`), tổng số việc xon
 - Việc trên máy Windows và máy Mac chưa tự đồng bộ với nhau.
 
 ## Sắp có
-Nhắc giờ, khôi phục bản sao, tủ đồ tự phối trang phục, chia sẻ bảng với người khác.
+Khôi phục bản sao, tủ đồ tự phối trang phục, chia sẻ bảng với người khác.
 
 ![Sóc đất marmot](tai-lieu/soc-dat.gif)
 
@@ -89,18 +101,20 @@ Tauri 2 (Rust) + HTML/CSS/JS thuần, dữ liệu SQLite. Giao diện không có
 | `ui/js/viec.js` | Quy tắc của việc (thuần tính toán) |
 | `ui/js/kho.js` | Gọi kho dữ liệu, hoàn tác |
 | `ui/js/app.js`, `chi-tiet.js`, `keo.js` | Bảng, hộp chi tiết, kéo thả |
+| `ui/js/lich.js`, `am-lich.js` | Màn Lịch; tính âm lịch Việt Nam từ thiên văn, giờ +7 |
 | `ui/js/hoat-hinh.js` | Hoạt hình trên bảng, 3 mức hiệu ứng |
 | `ui/js/linh-vat.js` | Linh vật tách lớp trang phục |
 | `ui/js/lich-su.js` | Lịch sử thao tác → kịch bản video |
 | `ui/js/canh.js`, `xuat.js` | Vẽ từng khung hình, nén MP4 (H.264), dự phòng WebM |
 | `src-tauri/src/kho.rs` | SQLite: ghi việc và lịch sử trong cùng 1 giao dịch |
+| `src-tauri/src/nen.rs` | Khay, chạy nền, luồng nhắc giờ, thông báo |
 | `cong-cu/` | Vẽ linh vật, kiểm thử, đóng gói trên Linux |
 | `.github/workflows/` | Đóng gói bản Mac trên GitHub Actions |
 
 - Chạy và build trên Windows: cài [Rust](https://rustup.rs), rồi `npx @tauri-apps/cli@2 dev` hoặc `npx @tauri-apps/cli@2 build`. Bản phát hành hiện tại được build trên Linux bằng `cong-cu/dong-goi.sh`.
 - Đóng gói bản Mac (chip M và Intel): trang repo → **Actions → Đóng gói bản Mac → Run workflow**, xong thì tải ở mục Artifacts. Máy Mac ảo cũng tự thử app bằng `cong-cu/tu-thu.js`; phần này không nằm trong bộ cài. Có máy Mac thì chạy `npx @tauri-apps/cli@2 build`.
 - Kiểm thử dữ liệu: `cargo test --manifest-path src-tauri/Cargo.toml`.
-- Kiểm thử giao diện: `cargo build --example may_thu`, đặt biến `MAY_THU` trỏ tới file vừa build, rồi chạy `python cong-cu/kiem-thu-bang.py`, `kiem-thu-hoat-hinh.py`, `kiem-thu.py` (cần Playwright).
+- Kiểm thử giao diện: `cargo build --example may_thu`, đặt biến `MAY_THU` trỏ tới file vừa build, rồi chạy `python cong-cu/kiem-thu-bang.py`, `kiem-thu-hoat-hinh.py`, `kiem-thu-nhac.py`, `kiem-thu-lich.py`, `kiem-thu.py` (cần Playwright).
 
 ## Giấy phép
 Mã nguồn và linh vật sóc đất: [MIT](LICENSE), © 2026 NemoNguyenD. Bạn được dùng, sửa, chia sẻ lại, chỉ cần giữ dòng bản quyền.

@@ -41,6 +41,12 @@ export function hoanTac(id) { // không có id: thao tác gần nhất
     return true;
   });
 }
+// Tin từ phần lõi (nhắc giờ, khay). Khi thử bằng trình duyệt thì dùng sự kiện của trang.
+export const nghe = (ten, f) => (trongApp ? window.__TAURI__.event.listen(ten, (e) => f(e.payload)) : addEventListener(ten, (e) => f(e.detail)));
+export const xongHang = () => xepHang(() => {}); // đợi mọi thao tác đang chờ ghi xong
+export const taiLai = () => xepHang(async () => { await taiKho(); bao([]); });
+export const nhacCho = () => { try { return JSON.parse(kho.caiDat.nhacCho || "[]"); } catch { return []; } };
+export const nhacXem = (ids) => { kho.caiDat.nhacCho = JSON.stringify(nhacCho().filter((x) => !ids.includes(x.id))); return goi("nhac_xem", { ids }); };
 // Lịch sử + ảnh chụp dữ liệu cùng 1 thời điểm (không có thao tác nào chen giữa)
 export const layLichSu = (tu) => xepHang(async () => ({ ...(await goi("kho_lich_su", { tu })), viec: new Map(kho.viec), buoc: new Map(kho.buoc), nhom: new Map(kho.nhom) }));
 export const xoaHan = (id) => xepHang(async () => {

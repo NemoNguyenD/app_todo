@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     truoc=cot('todo'); keo('E gõ dở','.cot.rev'); keo('D bốn','.cot.rev'); g.keyboard.press('Control+z'); N(); g.keyboard.press('Control+z'); N(); kt('Ctrl+Z 2 lan',cot('todo')==truoc and not cot('rev'),(cot('todo'),truoc))
     # chi tiet
     T('C ba').locator('.ten').click(); N(); d=g.locator('dialog'); d.locator('textarea.ten').fill('C ba <b>đậm</b> & "nháy"'); g.keyboard.press('Enter'); N()
-    d.locator('select').nth(1).select_option(label='Study'); N(); d.locator('.doan button',has_text='Medium').click(); N(); d.locator('.han button',has_text='Tomorrow').click(); N()
+    d.locator('select').nth(1).select_option(label='Study'); N(); d.locator('.doan button',has_text='Medium').click(); N(); d.locator('.han button',has_text='Tomorrow').first.click(); N()
     i=d.locator('input[placeholder="Add a step"]'); i.fill('bước 1'); g.keyboard.press('Enter'); N(); i.fill('bước 2'); g.keyboard.press('Enter'); N(); d.locator('.dong input[type=checkbox]').nth(1).click(); N()
     d.locator('.ghiChu').fill('ghi chú\ndòng 2'); g.keyboard.press('Escape'); N(200)
     r=q("select v.ten,n.ten,uu_tien,han is not null,ghi_chu from viec v join nhom n on n.id=nhom_id where v.ten like 'C ba%'"); kt('chi tiet luu du, Esc van luu ghi chu',r==[('C ba <b>đậm</b> & "nháy"','Study',2,1,'ghi chú\ndòng 2')],r)
@@ -70,9 +70,9 @@ with sync_playwright() as pw:
     T('Ý tưởng 1').locator('.ten').focus(); g.keyboard.press('ArrowRight'); N(200); kt('mui ten sang cot',cot('prog')[0]=='Ý tưởng 1'); g.keyboard.press('ArrowRight'); N(200); kt('giu tieu diem khi chuyen',cot('rev')==['Ý tưởng 1']); g.keyboard.press('Space'); N(200); kt('Space = xong',cot('done')==['Ý tưởng 1'] and g.locator('dialog').count()==0)
     # cai dat
     g.locator('.muc.cd').click(); N(); g.locator('dialog .tenCot input').first.fill('Việc cần làm'); g.keyboard.press('Tab'); N(); g.locator('dialog button',has_text='Tiếng Việt').click(); N(250); kt('doi tieng Viet',g.inner_text('dialog h2')=='Cài đặt' and g.inner_text('h1')=='Bảng việc'); g.screenshot(path=RA+'/cai-dat.png')
-    g.locator('dialog .bat input').click(); N(); kt('tat Review',g.locator('.cot').count()==3); g.locator('dialog button',has_text='Sáng').click(); N(); g.keyboard.press('Escape'); N(); g.screenshot(path=RA+'/bang-sang-vi.png'); kt('ten cot moi',g.inner_text('.cot.todo h2')=='Việc cần làm')
+    g.locator('dialog .bat input').first.click(); N(); kt('tat Review',g.locator('.cot').count()==3); g.locator('dialog button',has_text='Sáng').click(); N(); g.keyboard.press('Escape'); N(); g.screenshot(path=RA+'/bang-sang-vi.png'); kt('ten cot moi',g.inner_text('.cot.todo h2')=='Việc cần làm')
     luu={x:cot(x) for x in['todo','prog','done']}; mo(); kt('mo lai giu nguyen',{x:cot(x) for x in['todo','prog','done']}==luu and g.locator('.cot').count()==3 and g.evaluate('document.documentElement.dataset.nen')=='sang')
-    g.locator('.muc.cd').click(); N(); g.locator('dialog .bat input').click(); N(); g.locator('dialog button',has_text='English').click(); N(200); g.keyboard.press('Escape')
+    g.locator('.muc.cd').click(); N(); g.locator('dialog .bat input').first.click(); N(); g.locator('dialog button',has_text='English').click(); N(200); g.keyboard.press('Escape')
     # man hep, khong tran
     for w,h in((900,600),(1366,768),(1920,1080)):
         g.set_viewport_size({'width':w,'height':h}); N(); kt(f'khong tran {w}',g.evaluate('document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll(".the,.cot,.muc")].every(e=>e.scrollWidth<=e.clientWidth+1)')); g.screenshot(path=f'{RA}/w{w}.png')

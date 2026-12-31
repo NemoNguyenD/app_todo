@@ -73,6 +73,15 @@ pub struct DaDoi {
     pub sau: Option<Value>,
 }
 
+/// 1 việc đã tới giờ nhắc. `lo` = trễ hơn 2 phút (máy ngủ, app tắt)
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Nhac {
+    pub id: String,
+    pub ten: String,
+    pub nhac: String,
+    pub lo: bool,
+}
+
 pub struct Kho {
     db: Connection,
     duong: PathBuf,
@@ -232,11 +241,91 @@ impl Kho {
     }
 
     pub fn cai_dat(&mut self, khoa: &str, gia_tri: &str) -> KetQua<()> {
-        if !["nen", "ngonNgu", "coReview", "tenCot", "hieuUng"].contains(&khoa) || gia_tri.len() > 2000 {
+        if !["nen", "ngonNgu", "coReview", "tenCot", "hieuUng", "chayNen", "amLich"].contains(&khoa) || gia_tri.len() > 2000 {
             return Err(format!("Cài đặt lạ: {khoa}"));
         }
         self.db.execute("INSERT INTO cai_dat VALUES (?1,?2) ON CONFLICT(khoa) DO UPDATE SET gia_tri=?2", [khoa, gia_tri]).map(|_| ()).map_err(loi("Không lưu được cài đặt"))
     }
+}
+
+// Nhắc giờ. Giờ nhắc là giờ trên máy, dạng 2026-12-31T14:30. cai_dat.nhacToi = đã xét tới phút nào; nhacCho = đã nhắc nhưng người dùng chưa xem.
+impl Kho {
+    /// Giờ hiện tại trên máy, tới phút
+    pub fn gio_may(&self) -> KetQua<String> {
+        self.gio_sau(0)
+    }
+    fn gio_sau(&self, phut: i64) -> KetQua<String> {
+        self.db.query_row("SELECT strftime('%Y-%m-%dT%H:%M','now','localtime',?)", [format!("{phut:+} minutes")], |r| r.get(0)).map_err(loi("Không đọc được giờ máy"))
+    }
+    pub fn doc_cai_dat(&self, khoa: &str) -> Option<String> {
+        self.db.query_row("SELECT gia_tri FROM cai_dat WHERE khoa=?", [khoa], |r| r.get(0)).optional().ok().flatten()
+    }
+    /// Cài đặt do app tự ghi, giao diện không đổi được
+    pub fn dat_noi_bo(&self, khoa: &str, gia_tri: &str) -> KetQua<()> {
+        self.db.execute("INSERT INTO cai_dat VALUES (?1,?2) ON CONFLICT(khoa) DO UPDATE SET gia_tri=?2", [khoa, gia_tri]).map(|_| ()).map_err(loi("Không lưu được cài đặt"))
+    }
+    /// Các việc có giờ nhắc nằm giữa lần xét trước và `gio`. Mỗi giờ nhắc chỉ trả về 1 lần.
+    pub fn nhac_toi_han(&mut self, gio: &str) -> KetQua<Vec<Nhac>> {
+        kiem_gio(gio)?;
+        let moc = self.doc_cai_dat("nhacToi");
+        let moc = match moc {
+            Some(m) if m.as_str() <= gio => m,
+            _ => { self.dat_noi_bo("nhacToi", gio)?; return Ok(vec![]) } // lần đầu, hoặc đồng hồ máy bị chỉnh lùi
+        };
+        let ds: Vec<Nhac> = {
+            let mut st = self.db.prepare("SELECT id, ten, nhac, nhac < strftime('%Y-%m-%dT%H:%M', ?2, '-2 minutes') FROM viec WHERE nhac > ?1 AND nhac <= ?2 AND trang_thai NOT IN ('done','huy') ORDER BY nhac, thu_tu").map_err(loi("Không đọc được giờ nhắc"))?;
+            let ds = st.query_map([moc.as_str(), gio], |r| Ok(Nhac { id: r.get(0)?, ten: r.get(1)?, nhac: r.get(2)?, lo: r.get(3)? })).map_err(loi("Không đọc được giờ nhắc"))?;
+            ds.collect::<Result<_, _>>().map_err(loi("Không đọc được giờ nhắc"))?
+        };
+        let mut cho = self.nhac_cho();
+        for n in &ds {
+            cho.retain(|c| c["id"] != n.id.as_str());
+            cho.push(json!({ "id": n.id, "nhac": n.nhac, "lo": n.lo }));
+        }
+        let tx = self.db.transaction().map_err(loi("Không ghi được giờ nhắc"))?;
+        for (k, v) in [("nhacToi", gio.to_string()), ("nhacCho", Value::from(cho).to_string())] {
+            tx.execute("INSERT INTO cai_dat VALUES (?1,?2) ON CONFLICT(khoa) DO UPDATE SET gia_tri=?2", [k, v.as_str()]).map_err(loi("Không ghi được giờ nhắc"))?;
+        }
+        tx.commit().map_err(loi("Không ghi được giờ nhắc"))?;
+        Ok(ds)
+    }
+    pub fn nhac_cho(&self) -> Vec<Value> {
+        self.doc_cai_dat("nhacCho").and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+    }
+    /// Người dùng đã xem các nhắc này
+    pub fn nhac_xem(&mut self, ids: &[String]) -> KetQua<()> {
+        let mut cho = self.nhac_cho();
+        cho.retain(|c| !ids.iter().any(|i| c["id"] == i.as_str()));
+        self.dat_noi_bo("nhacCho", &Value::from(cho).to_string())
+    }
+    /// Nút "Xong" trên thông báo: như bấm tick trên bảng (đứng đầu cột Done, nhớ cột cũ)
+    pub fn nhac_xong(&mut self, id: &str) -> KetQua<()> {
+        let tt: Option<String> = self.db.query_row("SELECT trang_thai FROM viec WHERE id=?", [id], |r| r.get(0)).optional().map_err(loi("Không ghi được"))?;
+        if let Some(cot) = tt.filter(|t| t != "done" && t != "huy") {
+            let dau: Option<f64> = self.db.query_row("SELECT min(thu_tu) FROM viec WHERE trang_thai='done'", [], |r| r.get(0)).map_err(loi("Không ghi được"))?;
+            let luc = bay_gio();
+            let gia = json!({ "trang_thai": "done", "thu_tu": dau.map_or(1.0, |d| d - 1.0), "tu_cot": cot, "xong_luc": luc, "ket": 0, "ly_do": "" });
+            self.tu_ghi("chuyen", id, luc, gia)?;
+        }
+        self.nhac_xem(&[id.to_string()])
+    }
+    /// Nút "nhắc lại sau" trên thông báo
+    pub fn nhac_hoan(&mut self, id: &str, phut: i64) -> KetQua<()> {
+        let gio = self.gio_sau(phut)?;
+        self.tu_ghi("sua", id, bay_gio(), json!({ "nhac": gio }))?;
+        self.nhac_xem(&[id.to_string()])
+    }
+    fn tu_ghi(&mut self, loai: &str, id: &str, luc: i64, gia: Value) -> KetQua<()> {
+        if doc_dong(&self.db.unchecked_transaction().map_err(loi("Không ghi được"))?, "viec", id)?.is_none() {
+            return Err("Việc này không còn nữa".into());
+        }
+        let ngay = self.gio_may()?[..10].to_string();
+        let Value::Object(gia) = gia else { return Err("Kiểu dữ liệu sai".into()) };
+        self.ghi(ThaoTac { id: uuid(), loai: loai.into(), viec_id: Some(id.into()), luc, ngay, thay_doi: vec![ThayDoi { bang: "viec".into(), id: id.into(), gia: Some(gia) }] }).map(|_| ())
+    }
+}
+fn bay_gio() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
 fn uuid() -> String {
@@ -246,6 +335,11 @@ fn kiem_ngay(s: &str) -> KetQua<()> {
     let b = s.as_bytes();
     let dung = b.len() == 10 && b.iter().enumerate().all(|(i, c)| if i == 4 || i == 7 { *c == b'-' } else { c.is_ascii_digit() });
     if dung { Ok(()) } else { Err(format!("Ngày sai: {s}")) }
+}
+fn kiem_gio(s: &str) -> KetQua<()> {
+    let b = s.as_bytes();
+    let dung = b.len() == 16 && s.is_ascii() && kiem_ngay(&s[..10]).is_ok() && b[10] == b'T' && b[13] == b':' && [11, 12, 14, 15].iter().all(|i| b[*i].is_ascii_digit()) && &s[11..13] < "24" && &s[14..16] < "60";
+    if dung { Ok(()) } else { Err(format!("Giờ nhắc sai: {s}")) }
 }
 fn dong(r: &rusqlite::Row, cot: &[&str]) -> Value {
     let mut m = Map::new();
@@ -283,6 +377,9 @@ fn tach(bang: &str, id: &str, g: &Map<String, Value>) -> KetQua<(Vec<String>, Ve
     for (k, x) in g {
         if k == "id" || !cho.contains(&k.as_str()) {
             return Err(format!("Cột lạ: {k}"));
+        }
+        if k == "nhac" {
+            if let Some(s) = x.as_str() { kiem_gio(s)? } else if !x.is_null() { return Err("Giờ nhắc sai".into()) }
         }
         c.push(k.clone());
         v.push(gia_sql(x)?);
@@ -417,6 +514,49 @@ mod kiem_thu {
         assert_eq!(l["suKien"][0]["doi"][0]["sau"]["ten"], "A");
         assert_eq!(k.lich_su("2027-01-01").unwrap()["suKien"], json!([]));
         assert!(k.lich_su("x").is_err());
+    }
+    #[test]
+    fn nhac_dung_1_lan() {
+        let (mut k, _) = moi("n");
+        assert_eq!(k.nhac_toi_han("2026-12-31T08:00").unwrap(), vec![], "lần đầu chỉ đặt mốc");
+        for (id, gio) in [("v1", "2026-12-31T09:00"), ("v2", "2026-12-31T07:00"), ("v3", "2026-12-31T09:30"), ("v4", "2026-12-31T09:00")] {
+            tao(&mut k, id);
+            k.ghi(tt(&format!("n-{id}"), "sua", id, json!([{"bang":"viec","id":id,"gia":{"nhac":gio}}]))).unwrap();
+        }
+        k.ghi(tt("x4", "chuyen", "v4", json!([{"bang":"viec","id":"v4","gia":{"trang_thai":"done"}}]))).unwrap();
+        assert_eq!(k.nhac_toi_han("2026-12-31T08:59").unwrap().len(), 0);
+        let a = k.nhac_toi_han("2026-12-31T09:00").unwrap();
+        assert_eq!((a.len(), a[0].id.as_str(), a[0].lo), (1, "v1", false), "v2 đặt vào quá khứ, v4 đã xong: không nhắc");
+        assert_eq!(k.nhac_toi_han("2026-12-31T09:00").unwrap().len(), 0, "không nhắc lại");
+        let b = k.nhac_toi_han("2027-01-02T08:00").unwrap(); // máy ngủ 2 ngày
+        assert_eq!((b.len(), b[0].id.as_str(), b[0].lo), (1, "v3", true));
+        assert_eq!(k.nhac_cho().len(), 2);
+        k.nhac_xem(&["v1".into()]).unwrap();
+        assert_eq!(k.nhac_cho(), vec![json!({"id":"v3","nhac":"2026-12-31T09:30","lo":true})]);
+        assert_eq!(k.nhac_toi_han("2026-12-31T10:00").unwrap().len(), 0, "đồng hồ chỉnh lùi");
+        k.ghi(tt("n5", "sua", "v1", json!([{"bang":"viec","id":"v1","gia":{"nhac":"2026-12-31T10:05"}}]))).unwrap();
+        assert_eq!(k.nhac_toi_han("2026-12-31T10:05").unwrap().len(), 1, "sau khi chỉnh lùi vẫn nhắc được");
+        for xau in [json!("2026-12-31"), json!("2026-12-31T25:00"), json!("2026-12-31 09:00"), json!(5), json!("2026-12-31T0é:0")] {
+            assert!(k.ghi(tt("x", "sua", "v1", json!([{"bang":"viec","id":"v1","gia":{"nhac":xau}}]))).is_err());
+        }
+    }
+    #[test]
+    fn nut_tren_thong_bao() {
+        let (mut k, _) = moi("m");
+        for id in ["v1", "v2"] { tao(&mut k, id); }
+        k.ghi(tt("c1", "chuyen", "v2", json!([{"bang":"viec","id":"v2","gia":{"trang_thai":"done","thu_tu":4}}]))).unwrap();
+        k.nhac_hoan("v1", 10).unwrap();
+        let t = k.tai().unwrap();
+        let v = t["viec"].as_array().unwrap().iter().find(|v| v["id"] == "v1").unwrap().clone();
+        assert!(v["nhac"].as_str().unwrap() > k.gio_may().unwrap().as_str());
+        k.nhac_xong("v1").unwrap();
+        k.nhac_xong("v1").unwrap(); // bấm 2 lần: không ghi thêm
+        let t = k.tai().unwrap();
+        let v = t["viec"].as_array().unwrap().iter().find(|v| v["id"] == "v1").unwrap().clone();
+        assert_eq!((v["trang_thai"].as_str(), v["tu_cot"].as_str(), v["thu_tu"].as_f64()), (Some("done"), Some("todo"), Some(3.0)));
+        assert_eq!(dem(&k, "SELECT count(*) FROM su_kien"), 5);
+        assert!(k.nhac_hoan("khong-co", 10).is_err());
+        k.nhac_xong("khong-co").unwrap();
     }
     #[test]
     fn file_hong_bao_loi() {

@@ -2,6 +2,7 @@
 export const COT = ["todo", "prog", "rev", "done"];
 export const uuid = () => crypto.randomUUID();
 export const ngayMay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const gioMay = (d = new Date()) => `${ngayMay(d)}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; // cùng dạng với cột nhac
 const V = (id, gia) => ({ bang: "viec", id, gia });
 
 // ds: các việc của 1 cột đã xếp theo thứ tự (không gồm việc đang chuyển). viTri: chèn trước phần tử này.
@@ -16,9 +17,9 @@ export function chen(ds, viTri) {
 }
 export const xep = (ds) => ds.sort((x, y) => x.thu_tu - y.thu_tu || x.tao_luc - y.tao_luc || (x.id < y.id ? -1 : 1));
 
-export function taoViec(ten, trangThai, dsCot, { nhom = null, luc = Date.now() } = {}) {
+export function taoViec(ten, trangThai, dsCot, { nhom = null, han = null, luc = Date.now() } = {}) {
   const [thuTu, phu] = chen(dsCot, 0), id = uuid();
-  return { loai: "tao", viecId: id, thayDoi: [...phu, V(id, { ten, trang_thai: trangThai, nhom_id: nhom, thu_tu: thuTu, tao_luc: luc, ...(trangThai === "done" ? { xong_luc: luc, tu_cot: "todo" } : {}) })] };
+  return { loai: "tao", viecId: id, thayDoi: [...phu, V(id, { ten, trang_thai: trangThai, nhom_id: nhom, ...(han ? { han } : {}), thu_tu: thuTu, tao_luc: luc, ...(trangThai === "done" ? { xong_luc: luc, tu_cot: "todo" } : {}) })] };
 }
 export function chuyenViec(v, den, dsDich, viTri = 0, luc = Date.now()) {
   const [thuTu, phu] = chen(dsDich, viTri);

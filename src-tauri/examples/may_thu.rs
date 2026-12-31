@@ -7,6 +7,7 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let f = std::path::PathBuf::from(&a[1]);
     let mut kho = Kho::mo(&f).unwrap();
+    let mut cung_may = false;
     let l = std::net::TcpListener::bind(("127.0.0.1", a[2].parse().unwrap())).unwrap();
     println!("san sang");
     for s in l.incoming().flatten() {
@@ -30,6 +31,11 @@ fn main() {
             "kho_lich_su" => kho.lich_su(&c("tu")),
             "kho_xoa_han" => kho.xoa_han(&c("id")).map(|_| Value::Null),
             "kho_cai_dat" => kho.cai_dat(&c("khoa"), &c("giaTri")).map(|_| Value::Null),
+            "nhac_xem" => { let ids: Vec<String> = serde_json::from_value(v["ids"].clone()).unwrap_or_default(); kho.nhac_xem(&ids).map(|_| Value::Null) }
+            "thu_nhac" => kho.nhac_toi_han(&c("gio")).map(|_| json!(kho.nhac_cho())), // thay cho luồng nhắc của app
+            "nen_tt" => Ok(json!({"coKhay": true, "moCungMay": cung_may})),
+            "nen_mo_cung_may" => { cung_may = v["bat"] == true; Ok(Value::Null) }
+            "lay_lenh" => Ok(Value::Null),
             _ => Err("lệnh lạ".into()),
         };
         let t = match kq { Ok(x) => json!({"ok": x}), Err(e) => json!({"loi": e}) }.to_string();
