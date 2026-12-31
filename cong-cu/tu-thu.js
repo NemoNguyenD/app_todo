@@ -19,6 +19,8 @@
     ghi("app dựng xong giao diện", await cho(() => document.body.classList.contains("san"), 30) && !$(".hong"), $(".hong")?.textContent);
     Object.assign(tt, await goi("thong_tin_may"), { ua: navigator.userAgent, nenTang: navigator.platform, anToan: isSecureContext, videoEncoder: typeof VideoEncoder, tyLe: devicePixelRatio, cuaSo: [innerWidth, innerHeight], an: document.hidden });
     tt.veDeu = !!(await veDeu());
+    tt.viTri = [screenX, screenY, outerWidth, outerHeight, screen.availWidth, screen.availHeight];
+    ghi("cửa sổ nằm gọn trong màn hình", screenX >= 0 && screenY >= 0 && outerWidth <= screen.availWidth && outerHeight <= screen.availHeight + 30, tt.viTri);
     ghi("phông chữ Inter", document.fonts.check('600 20px "Inter Reel"', "Việc"));
     if (/^Mac/.test(navigator.platform)) ghi("nút nhận được phím Tab", [...document.querySelectorAll("button")].every((b) => b.hasAttribute("tabindex")));
   });
@@ -70,6 +72,9 @@
     const o = new OffscreenCanvas(64, 64).getContext("2d", { willReadFrequently: true }); let mau;
     await cho(() => { o.drawImage(v, 0, 0, 64, 64); const p = o.getImageData(0, 0, 64, 64).data; mau = new Set(); for (let i = 0; i < p.length; i += 4) mau.add((p[i] >> 4) * 256 + (p[i + 1] >> 4) * 16 + (p[i + 2] >> 4)); return mau.size > 8; }, 5);
     ghi(`video ${hinh} có hình, đúng khung`, mau.size > 8 && (hinh === "doc") === v.videoHeight > v.videoWidth, { soMau: mau.size, co: [v.videoWidth, v.videoHeight], dai: v.duration });
+    // màu nền trong video phải đúng #17181c; nhãn dải màu sai thì nền thành xám. Hộp colr: byte cuối 0x00 = dải hẹp
+    const n = o.getImageData(1, 1, 1, 1).data, b = new Uint8Array(window.__byte); let c = b.length - 4; while (c > 0 && !(b[c] === 99 && b[c + 1] === 111 && b[c + 2] === 108 && b[c + 3] === 114 && b[c + 4] === 110)) c--;
+    ghi(`video ${hinh} đúng màu`, [23, 24, 28].every((x, i) => Math.abs(n[i] - x) <= 6) && (c <= 0 || b[c + 14] === 0), { nen: [...n].slice(0, 3), daiDayDu: c > 0 ? b[c + 14] : null });
     if (hinh === "doc") { await goi("mo_thu_muc", { ten: k.ten }); ghi("mở thư mục video", true); }
   });
   await goi("tu_thu_xong", { ketQua: { dat: muc.every((m) => m.dat), soDat: muc.filter((m) => m.dat).length, tong: muc.length, muc, may: tt } });

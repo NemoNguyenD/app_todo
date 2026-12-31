@@ -6,7 +6,7 @@
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "label": "main", "title": "Todo Reel", "width": 1280, "height": 780, "minWidth": 900, "minHeight": 600, "center": true, "backgroundColor": "#17181c", "dragDropEnabled": false }],
+    "windows": [{ "label": "main", "title": "Todo Reel", "width": 1280, "height": 780, "minWidth": 900, "minHeight": 600, "center": true, "preventOverflow": { "width": 0, "height": 30 }, "backgroundColor": "#17181c", "dragDropEnabled": false }],
     "security": {
       "csp": "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:"
     }

@@ -1,5 +1,6 @@
 // Xuất video: vẽ từng khung → nén bằng bộ mã hoá có sẵn của WebView2 (Windows) hoặc WebKit (Mac) → gói MP4 (H.264), không được thì WebM.
 import { Output, BufferTarget, Mp4OutputFormat, WebMOutputFormat, CanvasSource, canEncodeVideo } from "../lib/mediabunny.min.mjs";
+import { tMac } from "./dom.js";
 
 export const HINH = { ngang: [1920, 1080], doc: [1080, 1920] };
 const CACH = [
@@ -15,6 +16,8 @@ export async function cachDungDuoc(rong, cao) {
   for (const c of CACH) if (await canEncodeVideo(c.ma, { width: rong, height: cao, bitrate: TOC_DO_BIT }).catch(() => false)) kq.push(c);
   return kq;
 }
+// WebKit trên Mac nén ra dải màu hẹp (16–235) nhưng khai là dải đầy đủ, để nguyên thì video bị bạc màu: ghi lại nhãn cho đúng dữ liệu
+const suaNhanMau = (goi, m) => { const d = tMac && m?.decoderConfig; if (d) d.colorSpace = { primaries: "bt709", transfer: "bt709", matrix: "bt709", ...d.colorSpace, fullRange: false }; };
 // Nhường máy để cửa sổ không bị đơ; không dùng setTimeout vì bị chậm khi thu nhỏ cửa sổ
 const nhuong = () => new Promise((r) => { const k = new MessageChannel(); k.port1.onmessage = () => { k.port1.close(); r(); }; k.port2.postMessage(0); });
 
@@ -23,7 +26,7 @@ async function thuXuat(cach, { taoCanh, hinh, giay, tienDo, huy, xem }) {
   const canh = taoCanh(rong, cao);
   const dich = new BufferTarget();
   const out = new Output({ format: cach.duoi === "mp4" ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat(), target: dich });
-  const nguon = new CanvasSource(tam, { codec: cach.ma, bitrate: TOC_DO_BIT, keyFrameInterval: 2, latencyMode: "quality" });
+  const nguon = new CanvasSource(tam, { codec: cach.ma, bitrate: TOC_DO_BIT, keyFrameInterval: 2, latencyMode: "quality", onEncodedPacket: suaNhanMau });
   out.addVideoTrack(nguon, { frameRate: HINH_MOI_GIAY });
   const bat = performance.now(), n = Math.round(giay * HINH_MOI_GIAY);
   let msVe = 0;
