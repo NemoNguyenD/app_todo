@@ -62,12 +62,19 @@ async function tinhLai() { // đọc lịch sử theo lựa chọn hiện tại
   } catch (e) { if (goc === man) { kb = null; tat(true); tb(String(e?.message || e), true); } }
 }
 
-// Phát lại thử file vừa tạo: đúng độ dài thì mới coi là đạt
-const kiemPhat = (byte, kieu, giay) => new Promise((r) => {
-  const v = $("#phat", goc); URL.revokeObjectURL(linkVideo); linkVideo = URL.createObjectURL(new Blob([byte], { type: kieu }));
+// Phát lại thử file vừa tạo: đúng độ dài thì mới coi là đạt.
+// WebKit thỉnh thoảng báo lỗi oan khi mở video thứ hai: mỗi lần dùng khung phát mới, trượt thì thử lại, 3 lần đều trượt mới là hỏng.
+const phatThu = (nguon, giay) => new Promise((r) => {
+  const cu = $("#phat", goc), v = cu.cloneNode(); v.removeAttribute("src"); cu.onloadeddata = cu.onerror = null; cu.removeAttribute("src"); cu.load(); cu.replaceWith(v);
+  URL.revokeObjectURL(linkVideo); linkVideo = URL.createObjectURL(nguon);
   const han = setTimeout(() => r(false), 10000);
   v.onloadeddata = () => { clearTimeout(han); r(Math.abs(v.duration - giay) < 0.2); }; v.onerror = () => { clearTimeout(han); r(false); }; v.src = linkVideo;
 });
+async function kiemPhat(byte, kieu, giay) {
+  const man = goc, nguon = new Blob([byte], { type: kieu });
+  for (let i = 0; i < 3 && goc === man; i++) { if (await phatThu(nguon, giay)) return true; await new Promise((r) => setTimeout(r, 300)); }
+  return false;
+}
 async function luu(byte, ten) {
   if (!trongApp) return ten;
   const DOAN = 4 * 1024 * 1024, inv = window.__TAURI__.core.invoke;
@@ -110,7 +117,7 @@ export function moVideo(noi) {
   const doan = (k, ds) => h("div.doan", { role: "radiogroup", "aria-label": T({ ky: "period", hinh: "shape", giay: "length", nen: "look" }[k]) }, ds.map(([g, c]) => h("button", { type: "button", role: "radio", "data-gt": String(g), "aria-checked": String(chon[k] === g), onclick: (e) => {
     chon[k] = g; e.currentTarget.parentNode.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", x === e.currentTarget)); if (k === "ky") $("#tuChon", goc).hidden = g !== "custom"; tinhLai(); } }, c)));
   const o = (n, ...c) => h("div.o", {}, h("span", {}, T(n)), c), ngay = (k, n) => h("label.o", {}, h("span", {}, T(n)), h("input", { type: "date", value: chon[k], max: homNay, min: "2000-01-01", onchange: (e) => { chon[k] = e.target.value; tinhLai(); } }));
-  goc = h("div.manVideo", {}, h("div.khungXem", {}, h("canvas", { width: 960, height: 540, id: "xem" }), h("video", { id: "phat", controls: true, playsinline: true, hidden: true })),
+  goc = h("div.manVideo", {}, h("div.khungXem", {}, h("canvas", { width: 960, height: 540, id: "xem" }), h("video", { id: "phat", preload: "auto", controls: true, playsinline: true, hidden: true })),
     h("div.bangChon", {}, h("fieldset", { id: "chon" }, o("period", doan("ky", [["week", T("week")], ["month", T("month")], ["year", T("year")], ["custom", T("custom")]])),
       h("div.cot2", { id: "tuChon", hidden: chon.ky !== "custom" }, ngay("tu", "from"), ngay("den", "to")),
       h("label.o", {}, h("span", {}, T("group")), h("select", { onchange: (e) => { chon.nhom = e.target.value; tinhLai(); } }, h("option", { value: "" }, T("allGroups")), dsNhom().map((n) => h("option", { value: n.id, selected: n.id === chon.nhom }, n.ten)))),

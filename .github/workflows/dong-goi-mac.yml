@@ -1,0 +1,69 @@
+# Đóng gói bản Mac trên máy Mac ảo của GitHub (repo công khai: miễn phí). Chỉ chạy khi bấm tay:
+# trang repo → Actions → "Đóng gói bản Mac" → Run workflow. Xong thì tải bộ cài ở mục Artifacts của lần chạy đó.
+# Không tự đăng lên Releases, chỉ có quyền đọc repo.
+name: Đóng gói bản Mac
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    name: Mac ${{ matrix.chip }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chip: chip-M, may: macos-15 }
+          - { chip: Intel, may: macos-15-intel }
+    runs-on: ${{ matrix.may }}
+    timeout-minutes: 60
+    env:
+      TAURI_CLI: "@tauri-apps/cli@2.13.1"
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Thông tin máy
+        run: sw_vers; uname -m; rustc --version; node --version
+      - name: Kiểm thử kho dữ liệu
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Đóng gói
+        run: |
+          npx --yes "$TAURI_CLI" build --bundles app,dmg -- --locked
+          mkdir -p ket-qua
+          cp src-tauri/target/release/bundle/dmg/*.dmg "ket-qua/Cai-dat-TodoReel-Mac-${{ matrix.chip }}.dmg"
+          cd ket-qua && shasum -a 256 *.dmg | tee "sha256-${{ matrix.chip }}.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TodoReel-Mac-${{ matrix.chip }}
+          path: ket-qua/
+          if-no-files-found: error
+      # Từ đây trở xuống là tự thử. Trượt thì vẫn tải được bộ cài ở trên, xem ảnh và kết quả để biết hỏng gì
+      - name: Thử bộ cài thật (mở .dmg, chép ra, chạy)
+        run: |
+          mkdir -p thu goc
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/goc" ket-qua/*.dmg
+          cp -R "goc/Todo Reel.app" thu/ && hdiutil detach "$PWD/goc"
+          codesign --verify --deep --strict --verbose=2 "thu/Todo Reel.app"
+          lipo -archs "thu/Todo Reel.app/Contents/MacOS/"*
+          open "thu/Todo Reel.app"
+          dl="$HOME/Library/Application Support/TodoReel/todo.db"
+          for i in $(seq 1 60); do [ -s "$dl" ] && break; sleep 1; done
+          sleep 5; mkdir -p tu-thu; screencapture -x tu-thu/bo-cai.png || true
+          ls -la "$dl"                    # có file dữ liệu = giao diện đã nạp và gọi được phần Rust
+          pgrep -fl "Todo Reel.app"       # vẫn đang chạy, không văng
+          pkill -f "Todo Reel.app" || true; sleep 2
+          rm -rf "$HOME/Library/Application Support/TodoReel"
+      - name: Tự thử chức năng (thêm, kéo, tick, hoàn tác, xuất 2 video)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p tu-thu
+          cargo build --locked --manifest-path src-tauri/Cargo.toml --features tu_thu
+          (for i in 1 2 3 4 5 6; do sleep 10; screencapture -x "tu-thu/man-$i.png" || true; done) &
+          ma=0; TU_THU_KQ="$PWD/tu-thu/ket-qua.json" src-tauri/target/debug/todo-reel || ma=$?
+          cat tu-thu/ket-qua.json || true
+          cp "$HOME/Movies/Todo Reel/"* tu-thu/ || true
+          exit $ma
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: tu-thu-${{ matrix.chip }}
+          path: tu-thu/

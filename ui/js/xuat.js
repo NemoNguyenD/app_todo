@@ -1,4 +1,4 @@
-// Xuất video: vẽ từng khung → nén bằng bộ mã hoá có sẵn của WebView2 → gói MP4 (H.264), không được thì WebM.
+// Xuất video: vẽ từng khung → nén bằng bộ mã hoá có sẵn của WebView2 (Windows) hoặc WebKit (Mac) → gói MP4 (H.264), không được thì WebM.
 import { Output, BufferTarget, Mp4OutputFormat, WebMOutputFormat, CanvasSource, canEncodeVideo } from "../lib/mediabunny.min.mjs";
 
 export const HINH = { ngang: [1920, 1080], doc: [1080, 1920] };

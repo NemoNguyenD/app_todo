@@ -10,7 +10,7 @@ const NEN = {
     mau: { todo: "#7b8291", prog: "#c27a00", rev: "#2673c8", done: "#1f8a5b" } },
 };
 const PHAO = ["#f0a92e", "#5aa9f5", "#e88bb0", "#4cc38f", "#8f7be8"];
-const F = (dam, co) => `${dam} ${co}px "Inter Reel", "Segoe UI", sans-serif`;
+const F = (dam, co) => `${dam} ${co}px "Inter Reel", "Segoe UI", system-ui, sans-serif`;
 const kep = (x, a, b) => Math.min(b, Math.max(a, x));
 const muot = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const nay = (u) => 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);

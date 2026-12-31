@@ -1,4 +1,5 @@
 // Chữ giao diện: [tiếng Anh, tiếng Việt]. Tên cột giữ tiếng Anh ở cả 2 (người dùng đổi được trong Settings).
+import { tMac } from "./dom.js";
 const C = {
   board: ["Board", "Bảng việc"], backlog: ["Backlog", "Backlog"], pending: ["Pending", "Pending"], cancelled: ["Cancelled", "Cancelled"], video: ["History video", "Video lịch sử"], settings: ["Settings", "Cài đặt"],
   todo: ["To-Do", "To-Do"], prog: ["In Progress", "In Progress"], rev: ["Review", "Review"], done: ["Done", "Done"], huy: ["Cancelled", "Cancelled"],
@@ -27,6 +28,12 @@ const C = {
   vDone: ["todos done", "việc đã xong"], vTotal: ["todos done, {0}", "việc đã xong, {0}"], vTop: ["Top group: {0} ({1})", "Nhóm chăm nhất: {0} ({1})"], vBusy: ["Busiest day: {0} ({1})", "Ngày làm nhiều nhất: {0} ({1})"], vMade: ["Made with Todo Reel", "Làm bằng Todo Reel"],
   errOpen: ["Todo Reel could not open your data", "Không mở được dữ liệu"], errSave: ["Not saved", "Chưa lưu được"], errOpenHint: ["Nothing was changed. Daily copies are in the sao-luu folder next to the data file.", "Chưa có gì bị thay đổi. Các bản sao hằng ngày nằm trong thư mục sao-luu, cạnh file dữ liệu."], errBackup: ["Today's backup failed", "Sao lưu hôm nay bị lỗi"],
 };
+if (tMac) Object.assign(C, {
+  system: ["macOS setting", "Theo macOS"],
+  fxHint: C.fxHint.map((s) => s.replace("slower PCs", "slower Macs")),
+  dataBody: C.dataBody.map((s) => s.replace("this PC", "this Mac")),
+  keysBody: C.keysBody.map((s) => s.replace("Ctrl+Z", "⌘Z")),
+});
 let ng = 0;
 export const datNgonNgu = (m) => { ng = m === "vi" ? 1 : 0; document.documentElement.lang = ng ? "vi" : "en"; };
 export const T = (k, ...a) => (C[k]?.[ng] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);

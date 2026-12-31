@@ -1,4 +1,4 @@
-// Todo Reel: phần chạy trên Windows. Giao diện ở ../ui.
+// Todo Reel: phần chạy trên Windows và macOS. Giao diện ở ../ui.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::fs::{self, OpenOptions};
@@ -14,7 +14,7 @@ fn loi<E: std::fmt::Display>(viec: &str) -> impl Fn(E) -> String + '_ {
     move |e| format!("{viec}: {e}")
 }
 
-/// Thư mục chứa video: Videos\Todo Reel
+/// Thư mục chứa video: Videos\Todo Reel (macOS: ~/Movies/Todo Reel)
 fn thu_muc_video(app: &AppHandle) -> KetQua<PathBuf> {
     let goc = app.path().video_dir().or_else(|_| app.path().document_dir()).map_err(loi("Không tìm thấy thư mục Videos"))?;
     let d = goc.join("Todo Reel");
@@ -60,7 +60,7 @@ fn video_xong(app: AppHandle, ten: String, so_byte: u64) -> KetQua<String> {
     Ok(that.to_string_lossy().into_owned())
 }
 
-/// Mở thư mục video trong File Explorer, chọn sẵn file
+/// Mở thư mục video trong File Explorer hoặc Finder, chọn sẵn file
 #[tauri::command]
 fn mo_thu_muc(app: AppHandle, ten: String) -> KetQua<()> {
     let f = thu_muc_video(&app)?.join(ten_hop_le(&ten)?);
@@ -69,7 +69,9 @@ fn mo_thu_muc(app: AppHandle, ten: String) -> KetQua<()> {
         use std::os::windows::process::CommandExt;
         std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", f.display())).spawn().map_err(loi("Không mở được thư mục"))?;
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("/usr/bin/open").arg("-R").arg(&f).spawn().map_err(loi("Không mở được thư mục"))?;
+    #[cfg(not(any(windows, target_os = "macos")))]
     std::process::Command::new("xdg-open").arg(f.parent().unwrap()).spawn().map_err(loi("Không mở được thư mục"))?;
     Ok(())
 }
@@ -92,7 +94,10 @@ fn thong_tin_may(app: AppHandle) -> ThongTin {
         std::process::Command::new("cmd").args(["/C", "ver"]).creation_flags(AN_CUA_SO).output()
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
     };
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let hdh = std::process::Command::new("/usr/bin/sw_vers").arg("-productVersion").output()
+        .map(|o| format!("macOS {}", String::from_utf8_lossy(&o.stdout).trim())).unwrap_or_default();
+    #[cfg(not(any(windows, target_os = "macos")))]
     let hdh = std::env::consts::OS.to_string();
     ThongTin {
         phien_ban: app.package_info().version.to_string(),
@@ -142,8 +147,31 @@ fn kho_cai_dat(s: State<KhoMo>, khoa: String, gia_tri: String) -> KetQua<()> {
     voi_kho(&s, |k| k.cai_dat(&khoa, &gia_tri))
 }
 
+/// Tự thử (chỉ có khi build với --features tu_thu, không nằm trong bộ cài): nhận kết quả từ cong-cu/tu-thu.js, ghi ra file rồi thoát
+#[cfg(feature = "tu_thu")]
+#[tauri::command]
+fn tu_thu_xong(app: AppHandle, ket_qua: serde_json::Value) {
+    let f = std::env::var("TU_THU_KQ").unwrap_or_else(|_| "tu-thu.json".into());
+    let ghi = fs::write(f, serde_json::to_string_pretty(&ket_qua).unwrap_or_default());
+    app.exit(if ghi.is_ok() && ket_qua["dat"] == true { 0 } else { 1 });
+}
+
 fn main() {
-    tauri::Builder::default()
+    let dung = tauri::Builder::default();
+    #[cfg(feature = "tu_thu")]
+    let dung = {
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(600));
+            eprintln!("Tự thử quá 10 phút, dừng");
+            std::process::exit(2);
+        });
+        dung.on_page_load(|w, p| {
+            if p.event() == tauri::webview::PageLoadEvent::Finished {
+                let _ = w.eval(include_str!("../../cong-cu/tu-thu.js"));
+            }
+        })
+    };
+    dung
         // Mở lần 2 thì đưa cửa sổ đang chạy lên trước
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") {
@@ -152,7 +180,7 @@ fn main() {
             }
         }))
         .manage(KhoMo(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![kho_tai, kho_ghi, kho_hoan_tac, kho_lich_su, kho_xoa_han, kho_cai_dat, video_ghi, video_xong, mo_thu_muc, thong_tin_may])
+        .invoke_handler(tauri::generate_handler![kho_tai, kho_ghi, kho_hoan_tac, kho_lich_su, kho_xoa_han, kho_cai_dat, video_ghi, video_xong, mo_thu_muc, thong_tin_may, #[cfg(feature = "tu_thu")] tu_thu_xong])
         .run(tauri::generate_context!())
         .expect("Không mở được Todo Reel");
 }

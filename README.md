@@ -78,8 +78,10 @@ Tauri 2 (Rust) + HTML/CSS/JS thuần, dữ liệu SQLite. Giao diện không có
 | `ui/js/canh.js`, `xuat.js` | Vẽ từng khung hình, nén MP4 (H.264), dự phòng WebM |
 | `src-tauri/src/kho.rs` | SQLite: ghi việc và lịch sử trong cùng 1 giao dịch |
 | `cong-cu/` | Vẽ linh vật, kiểm thử, đóng gói trên Linux |
+| `.github/workflows/` | Đóng gói bản Mac trên GitHub Actions |
 
 - Chạy và build trên Windows: cài [Rust](https://rustup.rs), rồi `npx @tauri-apps/cli@2 dev` hoặc `npx @tauri-apps/cli@2 build`. Bản phát hành hiện tại được build trên Linux bằng `cong-cu/dong-goi.sh`.
+- **Bản Mac đang thử, chưa phát hành.** Đóng gói (chip M và Intel, macOS 13.3 trở lên): trang repo → **Actions → Đóng gói bản Mac → Run workflow**, xong thì tải ở mục Artifacts. Máy Mac ảo cũng tự thử app bằng `cong-cu/tu-thu.js`; phần này không nằm trong bộ cài. Có máy Mac thì chạy `npx @tauri-apps/cli@2 build`.
 - Kiểm thử dữ liệu: `cargo test --manifest-path src-tauri/Cargo.toml`.
 - Kiểm thử giao diện: `cargo build --example may_thu`, đặt biến `MAY_THU` trỏ tới file vừa build, rồi chạy `python cong-cu/kiem-thu-bang.py`, `kiem-thu-hoat-hinh.py`, `kiem-thu.py` (cần Playwright).
 

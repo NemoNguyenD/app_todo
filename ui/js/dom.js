@@ -1,4 +1,7 @@
 export const $ = (s, g = document) => g.querySelector(s);
+export const tMac = /^Mac/.test(navigator.platform);
+// WebKit trên Mac chỉ cho nút nhận tiêu điểm (bấm chuột, phím Tab) khi có tabindex ghi rõ; Windows vốn đã vậy
+export const nhanPhim = (e) => { if (tMac && e.matches("button, select, input") && !e.hasAttribute("tabindex")) e.tabIndex = 0; return e; };
 // h("button.lop", {onclick, "aria-label"}, con...). Chữ luôn vào dạng text, không bao giờ thành HTML.
 export function h(the, tt = {}, ...con) {
   const [ten, ...lop] = the.split("."), e = document.createElement(ten || "div");
@@ -10,7 +13,7 @@ export function h(the, tt = {}, ...con) {
     else e.setAttribute(k, v === true ? "" : v);
   }
   e.append(...con.flat().filter((c) => c !== null && c !== undefined && c !== false));
-  return e;
+  return nhanPhim(e);
 }
 const HINH = {
   bang: '<rect x="2" y="2" width="4" height="11" rx="1"/><rect x="9" y="2" width="4" height="7" rx="1"/>', backlog: '<path d="M2 4h11M2 8h11M2 12h7"/>',

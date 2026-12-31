@@ -11,6 +11,9 @@ rust-version = "1.85"
 name = "todo_reel_lib"
 path = "src/lib.rs"
 
+[features]
+tu_thu = [] # tự thử trên máy ảo, không bật khi đóng bộ cài
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
